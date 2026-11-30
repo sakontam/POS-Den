@@ -180,8 +180,7 @@ const BASE = [
   {id:'gyoza', g:2, n:'เกี๊ยวปลา', p:70, u:'ขีด', c:'#d9c27a'},
   {id:'pork', g:2, n:'หมู', p:25, u:'ขีด', c:'#e0847a'},
   {id:'skin', g:2, n:'หนังปลากรอบ', p:25, u:'ห่อ', c:'#c9a24a'},
-  {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1},
-  {id:'gyopok', g:2, n:'เกี๊ยวหมู', p:0, c:'#d9c98c', open:1}
+  {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1}
 ];
 const GN = ['จาน (ราคาตามสี)', 'เครื่องดื่ม', 'ของกิน'];
 const PRESETS = [['ฟ้า','#2f9be0'],['ชมพู','#ec5f9a'],['น้ำตาล','#9a6234'],['แดง','#e0443e'],['ส้ม','#f08a24'],['เหลือง','#f0c419'],['เขียว','#3fae5a'],['ม่วง','#8a5cd6'],['ขาว','#cfd5da'],['ดำ','#2a2a2a'],['เทา','#8e98a0']];
@@ -231,7 +230,8 @@ function renderBar() {
   $('tot').textContent = fmt(total());
   $('cnt').textContent = n + ' รายการ';
   $('pay').classList.toggle('off', n === 0);
-  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล';
+  const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
+  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล' + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '');
 }
 function renderRows() {
   if (!Object.keys(cart).length) { closeSheet(); return; }
@@ -350,6 +350,7 @@ $('done').addEventListener('click', () => {
     return;
   }
   const t = total();
+  queueBill();
   stats.total = rd(stats.total + t); stats.bills += 1;
   save('pos-stats', stats);
   resetBill(); closeSheet(); update();
@@ -432,7 +433,44 @@ function addCustom(p) {
 }
 
 Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
+/* ---- send bills to the server (saved in SQLite) ---- */
+const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
+function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 10); }
+function queueBill() {
+  const o = {id: newId(), at: new Date().toISOString(), pay: payMode,
+    items: ITEMS.filter(i => cart[i.id]).map(i => ({name: i.n, price: i.p, qty: cart[i.id]}))};
+  if (payMode === 'cash') o.received = num($('recv').value);
+  const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
+  flush();
+}
+let sending = false;
+async function flush() {
+  if (sending) return;
+  sending = true;
+  try {
+    const q = listOf('pos-queue');
+    while (q.length) {
+      const r = await fetch('/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-pin': load('pos-pin', '')}, body: JSON.stringify(q[0])});
+      if (r.status === 401) {
+        const v = prompt('ใส่รหัสผ่านร้าน เพื่อส่งยอดขายขึ้นระบบ');
+        if (v && v.trim()) { save('pos-pin', v.trim()); setTimeout(flush, 0); }
+        break;
+      }
+      if (r.status === 400) {
+        const e = await r.json().catch(() => ({}));
+        const f = listOf('pos-failed'); f.push({bill: q[0], error: e.error || ''}); save('pos-failed', f);
+      } else if (!r.ok) break;
+      q.shift(); save('pos-queue', q);
+    }
+  } catch (e) { /* offline: keep the queue and try again later */ }
+  sending = false;
+  renderBar();
+}
+window.addEventListener('online', flush);
+setInterval(flush, 60000);
+
 update();
+flush();
 </script>
 </body>
 </html>
