@@ -98,6 +98,9 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 .pal button.sel{box-shadow:0 0 0 3px var(--text)}
 .pal input[type=color]{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:18px;background:none}
 .item.cust{border-style:dashed;background:var(--surface)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.seg button{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:600}
+.seg button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
 .pal button.cb{flex:1;width:auto;height:52px;border-radius:14px;color:#fff;font-size:17px;font-weight:600}
 .qbig{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0}
 .qbig button{width:64px;height:64px;border-radius:18px;border:1px solid var(--line);background:var(--surface);font-size:32px;padding:0}
@@ -125,10 +128,12 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
     <div class="ph"><h2>สรุปบิล</h2><button class="ghost" id="close">ปิด</button></div>
     <div id="rows"></div>
     <div class="trow"><span>ยอดรวม</span><b id="sTot">฿0</b></div>
-    <label for="recv">รับเงินมา (บาท)</label>
+    <div class="seg" id="seg"><button class="on" data-pay="cash">เงินสด</button><button data-pay="scan">แสกนจ่าย</button></div>
+    <div id="cashBox"><label for="recv">รับเงินมา (บาท)</label>
     <input id="recv" inputmode="decimal" placeholder="0" autocomplete="off">
     <div class="quick" id="quick"></div>
-    <div class="chg" id="chg">ใส่เงินที่รับมา</div>
+    <div class="chg" id="chg">ใส่เงินที่รับมา</div></div>
+    <div class="chg ok" id="scanBox" style="display:none">ให้ลูกค้าแสกนจ่าย<b id="scanAmt">฿0</b></div>
     <button class="done" id="done">เสร็จสิ้น เริ่มบิลใหม่</button>
   </div>
 </div>
@@ -222,6 +227,7 @@ function renderRows() {
     '<button data-inc="' + i.id + '" aria-label="เพิ่ม">+</button>' +
     '<span class="lt">' + fmt(i.p * cart[i.id]) + '</span></div></div>').join('');
   $('sTot').textContent = fmt(total());
+  $('scanAmt').textContent = fmt(total());
   calcChange();
 }
 function calcChange() {
@@ -247,6 +253,7 @@ function change(id, d) {
 function openSheet() {
   if (!Object.keys(cart).length) return;
   $('recv').value = '';
+  setPay('cash');
   $('ov').classList.add('open');
   renderRows();
 }
@@ -281,6 +288,15 @@ $('quick').addEventListener('click', e => {
   calcChange();
 });
 $('recv').addEventListener('input', calcChange);
+let payMode = 'cash';
+function setPay(m) {
+  payMode = m;
+  $('seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pay === m));
+  $('cashBox').style.display = m === 'cash' ? 'block' : 'none';
+  $('scanBox').style.display = m === 'scan' ? 'block' : 'none';
+  $('scanAmt').textContent = fmt(total());
+}
+$('seg').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) setPay(b.dataset.pay); });
 $('pay').addEventListener('click', openSheet);
 $('close').addEventListener('click', closeSheet);
 $('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSheet(); });
@@ -291,7 +307,7 @@ $('done').addEventListener('click', () => {
   stats.total = rd(stats.total + t); stats.bills += 1;
   save('pos-stats', stats);
   resetBill(); closeSheet(); update();
-  toast('บันทึกบิล ' + fmt(t) + ' แล้ว');
+  toast('บันทึกบิล ' + fmt(t) + (payMode === 'scan' ? ' (แสกนจ่าย)' : '') + ' แล้ว');
 });
 
 /* ---- quantity popup ---- */
