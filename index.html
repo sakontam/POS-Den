@@ -98,6 +98,9 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 .pal button.sel{box-shadow:0 0 0 3px var(--text)}
 .pal input[type=color]{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:18px;background:none}
 .item.cust{border-style:dashed;background:var(--surface)}
+.pay.off{opacity:.35}
+.err{display:none;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 14%,var(--surface));color:var(--bad);font-size:15px;font-weight:500}
+.bad{border-color:var(--bad)!important}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
 .seg button{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:600}
 .seg button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
@@ -120,7 +123,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 <div class="bar">
   <button class="ghost" id="clr">ล้าง</button>
   <div class="sum"><small id="cnt">0 รายการ</small><b id="tot">฿0</b></div>
-  <button class="pay" id="pay" disabled>คิดเงิน</button>
+  <button class="pay off" id="pay">คิดเงิน</button>
 </div>
 
 <div class="ov" id="ov">
@@ -134,6 +137,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
     <div class="quick" id="quick"></div>
     <div class="chg" id="chg">ใส่เงินที่รับมา</div></div>
     <div class="chg ok" id="scanBox" style="display:none">ให้ลูกค้าแสกนจ่าย<b id="scanAmt">฿0</b></div>
+    <div class="err" id="berr"></div>
     <button class="done" id="done">เสร็จสิ้น เริ่มบิลใหม่</button>
   </div>
 </div>
@@ -142,6 +146,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
     <div class="ph"><div><h2 id="qn"></h2><div class="p" id="qp"></div></div><button class="ghost" id="qclose">เสร็จ</button></div>
     <div id="qpr" style="display:none"><label for="qpi">ราคา (บาท)</label><input id="qpi" inputmode="decimal" placeholder="ใส่ราคา"></div>
     <div class="qbig"><button id="qm" aria-label="ลด">−</button><input id="qi" inputmode="decimal" value="0"><button id="qpl" aria-label="เพิ่ม">+</button></div>
+    <div class="err" id="qerr"></div>
     <div class="q5" id="qquick"></div>
     <div class="trow"><span>รวมรายการนี้</span><b id="qt">฿0</b></div>
     <button class="ghost" id="qzero" style="width:100%">เอาออกจากบิล</button>
@@ -156,6 +161,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
     <div class="quick" id="cprq"><button data-pr="70">฿70</button><button data-pr="100">฿100</button><button data-pr="120">฿120</button></div>
     <label for="cprice">หรือพิมพ์ราคาเอง (บาท)</label>
     <input id="cprice" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="err" id="cerr" style="margin-top:12px"></div>
     <button class="done" id="cadd" style="margin-top:16px">เพิ่มลงบิล</button>
   </div>
 </div>
@@ -174,7 +180,8 @@ const BASE = [
   {id:'gyoza', g:2, n:'เกี๊ยวปลา', p:70, u:'ขีด', c:'#d9c27a'},
   {id:'pork', g:2, n:'หมู', p:25, u:'ขีด', c:'#e0847a'},
   {id:'skin', g:2, n:'หนังปลากรอบ', p:25, u:'ห่อ', c:'#c9a24a'},
-  {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1}
+  {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1},
+  {id:'gyopok', g:2, n:'เกี๊ยวหมู', p:0, c:'#d9c98c', open:1}
 ];
 const GN = ['จาน (ราคาตามสี)', 'เครื่องดื่ม', 'ของกิน'];
 const PRESETS = [['ฟ้า','#2f9be0'],['ชมพู','#ec5f9a'],['น้ำตาล','#9a6234'],['แดง','#e0443e'],['ส้ม','#f08a24'],['เหลือง','#f0c419'],['เขียว','#3fae5a'],['ม่วง','#8a5cd6'],['ขาว','#cfd5da'],['ดำ','#2a2a2a'],['เทา','#8e98a0']];
@@ -183,20 +190,28 @@ const plates = [
   {id:'pink', n:'สีชมพู', p:60, c:'#ec5f9a'},
   {id:'brown', n:'สีน้ำตาล', p:80, c:'#9a6234'}
 ];
-let custom = load('pos-custom', {});
-let prices = load('pos-prices', {});
+let custom = obj(load('pos-custom', {}));
+let prices = obj(load('pos-prices', {}));
 let ITEMS = [];
-function buildItems() { ITEMS = plates.map(x => Object.assign({g: 0}, x)).concat(BASE.map(x => x.open ? Object.assign({}, x, {p: prices[x.id] || 0}) : x), Object.keys(custom).map(k => custom[k])); }
+function buildItems() { ITEMS = plates.map(x => Object.assign({g: 0}, x)).concat(BASE.map(x => x.open ? Object.assign({}, x, {p: Math.max(0, Number(prices[x.id]) || 0)}) : x), Object.keys(custom).map(k => custom[k])); }
 buildItems();
 const rd = n => Math.round(n * 100) / 100;
 const fmt = n => '฿' + rd(n).toLocaleString('th-TH');
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function num(v) { const t = String(v == null ? '' : v).replace(/,/g, '').trim(); return t === '' ? NaN : Number(t); }
+const MAXQ = 9999, MAXP = 100000;
+const th = n => n.toLocaleString('th-TH');
+function showErr(box, msg, input) {
+  $(box).textContent = msg || ''; $(box).style.display = msg ? 'block' : 'none';
+  if (input) $(input).classList.toggle('bad', !!msg);
+}
 
-let cart = load('pos-cart', {});
-let stats = load('pos-stats', {});
-if (stats.d !== today()) stats = {d: today(), total: 0, bills: 0};
+let cart = obj(load('pos-cart', {}));
+let stats = obj(load('pos-stats', {}));
+if (stats.d !== today() || !isFinite(stats.total) || !isFinite(stats.bills)) stats = {d: today(), total: 0, bills: 0};
 
 const total = () => ITEMS.reduce((s, i) => s + i.p * (cart[i.id] || 0), 0);
 const byId = id => ITEMS.find(i => i.id === id);
@@ -215,7 +230,7 @@ function renderBar() {
   const n = Object.keys(cart).length;
   $('tot').textContent = fmt(total());
   $('cnt').textContent = n + ' รายการ';
-  $('pay').disabled = n === 0;
+  $('pay').classList.toggle('off', n === 0);
   $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล';
 }
 function renderRows() {
@@ -231,6 +246,7 @@ function renderRows() {
   calcChange();
 }
 function calcChange() {
+  showErr('berr', '', 'recv');
   const r = parseFloat($('recv').value);
   const box = $('chg');
   if (isNaN(r)) { box.className = 'chg'; box.textContent = 'ใส่เงินที่รับมา'; return; }
@@ -251,7 +267,9 @@ function change(id, d) {
   update();
 }
 function openSheet() {
-  if (!Object.keys(cart).length) return;
+  if (!Object.keys(cart).length) { toast('ยังไม่ได้เลือกสินค้า'); return; }
+  const np = ITEMS.find(i => cart[i.id] && !(i.p > 0));
+  if (np) { toast(np.n + ' ยังไม่ได้ตั้งราคา'); openQty(np.id); return; }
   $('recv').value = '';
   setPay('cash');
   $('ov').classList.add('open');
@@ -276,9 +294,11 @@ $('rows').addEventListener('click', e => {
 $('rows').addEventListener('change', e => {
   const id = e.target.dataset.q;
   if (!id) return;
-  const v = parseFloat(e.target.value);
-  if (isNaN(v) || v <= 0) delete cart[id]; else cart[id] = rd(v);
+  const raw = e.target.value, v = num(raw);
+  if (String(raw).trim() === '' || !isFinite(v) || v < 0) { renderRows(); showErr('berr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'); return; }
+  if (v > MAXQ) cart[id] = MAXQ; else if (v === 0) delete cart[id]; else cart[id] = rd(v);
   update();
+  if (v > MAXQ) showErr('berr', 'จำนวนสูงสุด ' + th(MAXQ));
 });
 $('quick').innerHTML = ['พอดี', 20, 50, 100, 500, 1000].map(v => '<button data-cash="' + v + '">' + (v === 'พอดี' ? v : '฿' + v) + '</button>').join('');
 $('quick').addEventListener('click', e => {
@@ -290,7 +310,7 @@ $('quick').addEventListener('click', e => {
 $('recv').addEventListener('input', calcChange);
 let payMode = 'cash';
 function setPay(m) {
-  payMode = m;
+  payMode = m; showErr('berr', '', 'recv');
   $('seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pay === m));
   $('cashBox').style.display = m === 'cash' ? 'block' : 'none';
   $('scanBox').style.display = m === 'scan' ? 'block' : 'none';
@@ -300,10 +320,36 @@ $('seg').addEventListener('click', e => { const b = e.target.closest('[data-pay]
 $('pay').addEventListener('click', openSheet);
 $('close').addEventListener('click', closeSheet);
 $('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSheet(); });
-$('clr').addEventListener('click', () => { resetBill(); update(); });
-$('done').addEventListener('click', () => {
+let clrT = null;
+$('clr').addEventListener('click', () => {
+  if (!Object.keys(cart).length) { toast('ยังไม่มีรายการในบิล'); return; }
+  if (!clrT) { $('clr').textContent = 'ยืนยัน'; clrT = setTimeout(() => { $('clr').textContent = 'ล้าง'; clrT = null; }, 3000); return; }
+  clearTimeout(clrT); clrT = null; $('clr').textContent = 'ล้าง';
+  resetBill(); update();
+});
+function checkBill() {
+  const lines = ITEMS.filter(i => cart[i.id]);
+  if (!lines.length) return {msg: 'ยังไม่มีรายการในบิล'};
+  const np = lines.find(i => !(i.p > 0));
+  if (np) return {msg: np.n + ' ยังไม่ได้ตั้งราคา', fix: np.id};
   const t = total();
-  if (!t) return;
+  if (payMode === 'cash') {
+    const raw = $('recv').value, r = num(raw);
+    if (String(raw).trim() === '') return {msg: 'ยังไม่ได้กรอกเงินที่รับมา', input: 'recv'};
+    if (!isFinite(r) || r < 0) return {msg: 'เงินที่รับมาต้องเป็นตัวเลข', input: 'recv'};
+    if (rd(r) < rd(t)) return {msg: 'เงินที่รับมายังไม่พอ ขาดอีก ' + fmt(t - r), input: 'recv'};
+  }
+  return null;
+}
+$('done').addEventListener('click', () => {
+  const c = checkBill();
+  if (c) {
+    if (c.fix) { closeSheet(); toast(c.msg); openQty(c.fix); return; }
+    showErr('berr', c.msg, c.input);
+    if (c.input) $(c.input).focus();
+    return;
+  }
+  const t = total();
   stats.total = rd(stats.total + t); stats.bills += 1;
   save('pos-stats', stats);
   resetBill(); closeSheet(); update();
@@ -315,7 +361,11 @@ let qid = null;
 const stepOf = i => (i && i.u === 'ขีด') ? 0.5 : 1;
 function resetBill() { cart = {}; custom = {}; buildItems(); }
 function setQ(id, q) { q = Math.max(0, rd(q)); if (q) cart[id] = q; else delete cart[id]; update(); }
-function adj(d) { setQ(qid, (cart[qid] || 0) + d); renderQty(); }
+function adj(d) {
+  const n = rd((cart[qid] || 0) + d);
+  setQ(qid, Math.min(n, MAXQ)); renderQty();
+  if (n > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
+}
 function renderQty() {
   const i = byId(qid);
   if (!i) return;
@@ -326,6 +376,8 @@ function renderQty() {
   if (i.open && document.activeElement !== $('qpi')) $('qpi').value = i.p || '';
   $('qi').value = rd(q);
   $('qt').textContent = fmt(i.p * q);
+  showErr('qerr', (i.open && !i.p && q > 0) ? 'ยังไม่ได้ตั้งราคา ใส่ราคาก่อนคิดเงิน' : '', 'qpi');
+  $('qi').classList.remove('bad');
   $('qquick').innerHTML = (i.u === 'ขีด' ? [0.5, 1, 2, 4, 8] : [1, 2, 4, 8, 10]).map(s => '<button data-s="' + s + '">+' + s + '</button>').join('');
 }
 function openQty(id) { qid = id; $('qov').classList.add('open'); renderQty(); }
@@ -334,29 +386,42 @@ $('qm').addEventListener('click', () => adj(-stepOf(byId(qid))));
 $('qpl').addEventListener('click', () => adj(stepOf(byId(qid))));
 $('qquick').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) adj(parseFloat(b.dataset.s)); });
 $('qi').addEventListener('focus', e => e.target.select());
-$('qi').addEventListener('change', () => { const v = parseFloat($('qi').value); setQ(qid, isNaN(v) ? 0 : v); renderQty(); });
-$('qpi').addEventListener('input', () => { prices[qid] = parseFloat($('qpi').value) || 0; save('pos-prices', prices); update(); renderQty(); });
+$('qi').addEventListener('change', () => {
+  const raw = $('qi').value, v = num(raw);
+  if (String(raw).trim() === '') { renderQty(); showErr('qerr', 'ยังไม่ได้กรอกจำนวน (ใส่ 0 ถ้าต้องการเอาออก)', 'qi'); return; }
+  if (!isFinite(v) || v < 0) { renderQty(); showErr('qerr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป', 'qi'); return; }
+  setQ(qid, Math.min(v, MAXQ)); renderQty();
+  if (v > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
+});
+$('qpi').addEventListener('input', () => {
+  const raw = $('qpi').value, v = num(raw);
+  if (String(raw).trim() !== '' && (!isFinite(v) || v < 0 || v > MAXP)) { showErr('qerr', 'ราคาต้องเป็นตัวเลข 0 ถึง ' + th(MAXP), 'qpi'); return; }
+  prices[qid] = isFinite(v) ? rd(v) : 0; save('pos-prices', prices); update(); renderQty();
+});
 $('qzero').addEventListener('click', () => { setQ(qid, 0); renderQty(); });
 $('qclose').addEventListener('click', closeQty);
 $('qov').addEventListener('click', e => { if (e.target === $('qov')) closeQty(); });
 
 /* ---- custom plate ---- */
-let cc = PRESETS[0][1];
+let cc = null;
 function renderCpal() {
   $('cpal').innerHTML = PRESETS.slice(0, 3).map(p => '<button class="cb' + (p[1] === cc ? ' sel' : '') + '" data-c="' + p[1] + '" style="--c:' + p[1] + '">สี' + p[0] + '</button>').join('');
 }
-function openCust() { $('cprice').value = ''; renderCpal(); $('cov').classList.add('open'); }
+function openCust() { $('cprice').value = ''; cc = null; showErr('cerr', '', 'cprice'); renderCpal(); $('cov').classList.add('open'); }
 $('menu').addEventListener('click', e => { if (e.target.closest('[data-cust]')) openCust(); });
-$('cpal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cc = b.dataset.c; renderCpal(); } });
+$('cpal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cc = b.dataset.c; showErr('cerr', '', 'cprice'); renderCpal(); } });
 $('cpal').addEventListener('input', e => {
   if (e.target.id === 'cpick') { cc = e.target.value; $('cpal').querySelectorAll('button').forEach(b => b.classList.remove('sel')); }
 });
 $('cclose').addEventListener('click', () => $('cov').classList.remove('open'));
 $('cov').addEventListener('click', e => { if (e.target === $('cov')) $('cov').classList.remove('open'); });
 $('cprq').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (b) addCustom(parseFloat(b.dataset.pr)); });
-$('cadd').addEventListener('click', () => addCustom(parseFloat($('cprice').value)));
+$('cadd').addEventListener('click', () => addCustom(num($('cprice').value)));
+$('cprice').addEventListener('input', () => showErr('cerr', '', 'cprice'));
 function addCustom(p) {
-  if (!(p > 0)) { toast('ใส่ราคาก่อน'); return; }
+  if (!cc) { showErr('cerr', 'ยังไม่ได้เลือกสีจาน กดเลือกสีฟ้า ชมพู หรือน้ำตาลก่อน'); return; }
+  if (!isFinite(p)) { showErr('cerr', 'ยังไม่ได้กรอกราคา หรือราคาไม่ใช่ตัวเลข', 'cprice'); return; }
+  if (p <= 0 || p > MAXP) { showErr('cerr', 'ราคาต้องมากกว่า 0 และไม่เกิน ' + th(MAXP) + ' บาท', 'cprice'); return; }
   const pr = PRESETS.find(x => x[1] === cc);
   const id = 'x' + cc.slice(1) + '_' + rd(p);
   custom[id] = {id: id, g: 0, n: pr ? 'สี' + pr[0] : 'สีอื่น', p: rd(p), c: cc};
@@ -366,7 +431,7 @@ function addCustom(p) {
   toast('เพิ่ม ' + custom[id].n + ' ' + fmt(custom[id].p) + ' แล้ว');
 }
 
-Object.keys(cart).forEach(k => { if (!byId(k)) delete cart[k]; });
+Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
 update();
 </script>
 </body>
