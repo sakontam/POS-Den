@@ -230,7 +230,8 @@ function renderBar() {
   $('tot').textContent = fmt(total());
   $('cnt').textContent = n + ' รายการ';
   $('pay').classList.toggle('off', n === 0);
-  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล';
+  const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
+  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล' + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '');
 }
 function renderRows() {
   if (!Object.keys(cart).length) { closeSheet(); return; }
@@ -349,6 +350,7 @@ $('done').addEventListener('click', () => {
     return;
   }
   const t = total();
+  queueBill();
   stats.total = rd(stats.total + t); stats.bills += 1;
   save('pos-stats', stats);
   resetBill(); closeSheet(); update();
@@ -431,7 +433,45 @@ function addCustom(p) {
 }
 
 Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
+/* ---- send bills to the server (saved in SQLite) ---- */
+const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
+function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 10); }
+function queueBill() {
+  const o = {id: newId(), at: new Date().toISOString(), pay: payMode,
+    items: ITEMS.filter(i => cart[i.id]).map(i => ({name: i.n, price: i.p, qty: cart[i.id]}))};
+  if (payMode === 'cash') o.received = num($('recv').value);
+  const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
+  flush();
+}
+let sending = false;
+async function flush() {
+  if (sending) return;
+  sending = true;
+  try {
+    let q;
+    while ((q = listOf('pos-queue')).length) {      // always read the queue fresh: bills may be added while one is being sent
+      const bill = q[0];
+      const r = await fetch('/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-pin': load('pos-pin', '')}, body: JSON.stringify(bill)});
+      if (r.status === 401) {
+        const v = prompt('ใส่รหัสผ่านร้าน เพื่อส่งยอดขายขึ้นระบบ');
+        if (v && v.trim()) { save('pos-pin', v.trim()); setTimeout(flush, 0); }
+        break;
+      }
+      if (r.status === 400) {
+        const e = await r.json().catch(() => ({}));
+        const f = listOf('pos-failed'); f.push({bill: bill, error: e.error || ''}); save('pos-failed', f);
+      } else if (!r.ok) break;
+      save('pos-queue', listOf('pos-queue').filter(x => x.id !== bill.id));
+    }
+  } catch (e) { /* offline: keep the queue and try again later */ }
+  sending = false;
+  renderBar();
+}
+window.addEventListener('online', flush);
+setInterval(flush, 60000);
+
 update();
+flush();
 </script>
 </body>
 </html>
