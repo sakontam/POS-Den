@@ -111,11 +111,26 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 .q5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .q5 button{height:54px;border-radius:12px;border:0;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:600}
 @media (max-width:360px){.bar b{font-size:24px}.pay{padding:14px 16px}.bar .ghost{padding:10px 12px}.n{font-size:16px}}
+#sumBtn{min-height:44px;font-size:15px;padding:0 14px}
+header{flex-wrap:wrap}
+.today{flex-basis:100%;text-align:left;padding:4px 0;min-height:32px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.sg div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.sg small{display:block;color:var(--muted);font-size:13px}
+.sg b{font-size:22px}
+.tb{width:100%;border-collapse:collapse;font-size:15px}
+.tb td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.tb td:last-child{text-align:right;white-space:nowrap}
+.rh{font-size:14px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r4 button{font-size:15px;padding:0 2px}
+.r4 button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
+#rdate{width:100%;height:48px;font:inherit;font-size:18px;padding:0 12px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
 </style>
 </head>
 <body>
 <header>
-  <h1>POS ร้านค้า</h1>
+  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า</h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
   <div class="today" id="today"></div>
 </header>
 <main id="menu"></main>
@@ -184,6 +199,15 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
       <button class="ghost" id="slogin">ล็อกอิน</button>
       <button class="done" id="sretry" style="padding:12px">ส่งอีกครั้ง</button>
     </div>
+  </div>
+</div>
+<div class="ov" id="rov">
+  <div class="panel">
+    <div class="ph"><h2>สรุปยอดขาย</h2><button class="ghost" id="rclose">ปิด</button></div>
+    <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
+    <input id="rdate" type="date">
+    <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
+    <div id="rbody"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -534,13 +558,76 @@ $('sretry').addEventListener('click', () => {
   flush(); renderBar(); setTimeout(showStatus, 600);
 });
 
+/* ---- sales summary (reads the saved bills from Firebase) ---- */
+const bkk = d => d.toLocaleDateString('sv-SE', {timeZone: 'Asia/Bangkok'});
+const addDays = (day, n) => bkk(new Date(Date.parse(day + 'T12:00:00+07:00') + n * 86400000));
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function rangeFor(k) {
+  const t = bkk(new Date());
+  if (k === 'yest') return [addDays(t, -1), addDays(t, -1)];
+  if (k === '7') return [addDays(t, -6), t];
+  if (k === 'month') return [t.slice(0, 8) + '01', t];
+  return [t, t];
+}
+function renderReport(bills, from, to) {
+  let total = 0, cash = 0, scan = 0;
+  const items = {}, days = {};
+  bills.forEach(b => {
+    total += b.total; if (b.pay === 'cash') cash += b.total; else scan += b.total;
+    const dd = days[b.day] || (days[b.day] = {n: 0, t: 0}); dd.n++; dd.t += b.total;
+    (b.items || []).forEach(i => { const it = items[i.name] || (items[i.name] = {qty: 0, amt: 0}); it.qty += i.qty; it.amt += i.price * i.qty; });
+  });
+  const pend = listOf('pos-queue').length;
+  $('rinfo').textContent = (from === to ? 'วันที่ ' + from : 'ตั้งแต่ ' + from + ' ถึง ' + to) + (pend ? ' · ยังมี ' + pend + ' บิลรอส่ง (ยังไม่รวมในสรุป)' : '');
+  if (!bills.length) { $('rbody').innerHTML = '<p style="margin-top:16px">ไม่มีบิลในช่วงนี้</p>'; return; }
+  const rows = (o, f) => Object.keys(o).sort((a, c) => f(o[c]) - f(o[a])).map(k => [k, o[k]]);
+  let h = '<div class="sg"><div><small>จำนวนบิล</small><b>' + bills.length + '</b></div><div><small>ยอดรวม</small><b>' + fmt(total) +
+    '</b></div><div><small>เงินสด</small><b>' + fmt(cash) + '</b></div><div><small>แสกนจ่าย</small><b>' + fmt(scan) + '</b></div></div>';
+  if (Object.keys(days).length > 1) {
+    h += '<div class="rh">แยกรายวัน</div><table class="tb">' + Object.keys(days).sort().reverse().map(k =>
+      '<tr><td>' + k + '</td><td>' + days[k].n + ' บิล</td><td>' + fmt(days[k].t) + '</td></tr>').join('') + '</table>';
+  }
+  h += '<div class="rh">สินค้าที่ขาย</div><table class="tb">' + rows(items, x => x.amt).map(r =>
+    '<tr><td>' + esc(r[0]) + '</td><td>' + rd(r[1].qty) + '</td><td>' + fmt(r[1].amt) + '</td></tr>').join('') + '</table>';
+  $('rbody').innerHTML = h;
+}
+let rseq = 0;
+async function loadReport(from, to) {
+  if (window.cloudError) { $('rinfo').textContent = 'เชื่อม Firebase ไม่ได้: ' + window.cloudError; $('rbody').textContent = ''; return; }
+  if (!window.cloud) { $('rinfo').textContent = 'กำลังเชื่อม Firebase... ลองใหม่อีกครั้งในอีกสักครู่'; $('rbody').textContent = ''; return; }
+  if (!window.cloud.user) { $('rov').classList.remove('open'); showLogin(); toast('ต้องล็อกอินก่อนถึงจะดูสรุปได้'); return; }
+  const my = ++rseq;
+  $('rinfo').textContent = 'กำลังโหลด...'; $('rbody').textContent = '';
+  try {
+    const bills = await Promise.race([window.cloud.range(from, to), new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 15000))]);
+    if (my === rseq) renderReport(bills, from, to);
+  } catch (e) {
+    if (my === rseq) $('rinfo').textContent = 'ดึงข้อมูลไม่ได้ (' + ((e && e.code) || (e && e.message) || e) + ') ต้องต่อเน็ตถึงจะดูสรุปได้';
+  }
+}
+function pickRange(k) {
+  $('rchips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === k));
+  const r = rangeFor(k);
+  $('rdate').value = r[0] === r[1] ? r[0] : '';
+  loadReport(r[0], r[1]);
+}
+$('sumBtn').addEventListener('click', () => { $('rov').classList.add('open'); pickRange('today'); });
+$('rchips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRange(b.dataset.r); });
+$('rdate').addEventListener('change', () => {
+  const v = $('rdate').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  $('rchips').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  loadReport(v, v);
+});
+$('rclose').addEventListener('click', () => $('rov').classList.remove('open'));
+
 update();
 flush();
 </script>
 <script type="module">
 const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
 try {
-  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp }] =
+  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp, collection, query, where, getDocs }] =
     await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
 
   const app = initializeApp({
@@ -558,6 +645,10 @@ try {
   window.cloud = {
     user: null,
     login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
+    async range(from, to) {
+      const snap = await getDocs(query(collection(db, 'orders'), where('day', '>=', from), where('day', '<=', to)));
+      return snap.docs.map(x => x.data());
+    },
     write(o) {
       const at = new Date(o.at);
       const d = {
