@@ -84,8 +84,10 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 .chg.ok b{color:var(--ok)}.chg.bad b{color:var(--bad)}
 .done{width:100%;border:0;border-radius:14px;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:600;padding:16px}
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;
-  background:var(--btn);color:var(--btn-text);padding:10px 18px;border-radius:20px;font-size:15px;display:none}
+  background:var(--btn);color:var(--btn-text);padding:10px 18px;border-radius:20px;font-size:15px;display:none;max-width:90%;text-align:center;width:max-content}
 .toast.show{display:block}
+.toast.ok{background:var(--ok);color:var(--btn-text)}
+.toast.bad{background:var(--bad);color:var(--btn-text)}
 .pr{padding:12px 0;border-bottom:1px solid var(--line)}
 .pr .top{display:flex;gap:8px;align-items:center}
 .pr .sw{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--c);flex:none;padding:0}
@@ -104,7 +106,7 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
 .seg button{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:600}
 .seg button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
-.pal button.cb{flex:1;width:auto;height:52px;border-radius:14px;color:#fff;font-size:17px;font-weight:600}
+.pal button.cb{flex:1 1 40%;width:auto;height:52px;border-radius:14px;color:#fff;font-size:17px;font-weight:600}
 .qbig{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0}
 .qbig button{width:64px;height:64px;border-radius:18px;border:1px solid var(--line);background:var(--surface);font-size:32px;padding:0}
 .qbig input{width:110px;height:64px;text-align:center;font:inherit;font-size:32px;font-weight:700;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text)}
@@ -169,8 +171,8 @@ header{flex-wrap:wrap}
 </div>
 <div class="ov" id="cov">
   <div class="panel">
-    <div class="ph"><h2>จานสีอื่น</h2><button class="ghost" id="cclose">ปิด</button></div>
-    <label>เลือกสีจาน</label>
+    <div class="ph"><h2>อื่นๆ</h2><button class="ghost" id="cclose">ปิด</button></div>
+    <label>เลือกสีจาน หรือกลับบ้าน</label>
     <div class="pal" id="cpal"></div>
     <label>ราคา (กดเพื่อเพิ่มลงบิลทันที)</label>
     <div class="quick" id="cprq"><button data-pr="70">฿70</button><button data-pr="100">฿100</button><button data-pr="120">฿120</button></div>
@@ -228,7 +230,8 @@ const BASE = [
   {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1}
 ];
 const GN = ['จาน (ราคาตามสี)', 'เครื่องดื่ม', 'ของกิน'];
-const PRESETS = [['ฟ้า','#2f9be0'],['ชมพู','#ec5f9a'],['น้ำตาล','#9a6234'],['แดง','#e0443e'],['ส้ม','#f08a24'],['เหลือง','#f0c419'],['เขียว','#3fae5a'],['ม่วง','#8a5cd6'],['ขาว','#cfd5da'],['ดำ','#2a2a2a'],['เทา','#8e98a0']];
+const PRESETS = [['ฟ้า','#2f9be0'],['ชมพู','#ec5f9a'],['น้ำตาล','#9a6234'],['แดง','#e0443e'],['ส้ม','#f08a24'],['เหลือง','#f0c419'],['เขียว','#3fae5a'],['ม่วง','#8a5cd6'],['ขาว','#cfd5da'],['ดำ','#2a2a2a'],['เทา','#8e98a0'],['กลับบ้าน','#14a3a3']];
+const CPICK = ['ฟ้า','ชมพู','น้ำตาล','กลับบ้าน'];
 const plates = [
   {id:'blue', n:'สีฟ้า', p:50, c:'#2f9be0'},
   {id:'pink', n:'สีชมพู', p:60, c:'#ec5f9a'},
@@ -256,6 +259,7 @@ function showErr(box, msg, input) {
 let cart = obj(load('pos-cart', {}));
 let stats = obj(load('pos-stats', {}));
 if (stats.d !== today() || !isFinite(stats.total) || !isFinite(stats.bills)) stats = {d: today(), total: 0, bills: 0};
+let remote = null;   // today's totals read from Firebase: {day, total, bills}
 
 const total = () => ITEMS.reduce((s, i) => s + i.p * (cart[i.id] || 0), 0);
 const byId = id => ITEMS.find(i => i.id === id);
@@ -268,7 +272,7 @@ function renderGrid() {
         '<button class="add" data-add="' + i.id + '"><span class="n">' + i.n + '</span><span class="p">' + (i.open && !i.p ? 'ยังไม่ตั้งราคา' : '฿' + i.p + (i.u ? ' / ' + i.u : '')) + '</span></button>' +
         (q ? '<span class="badge">' + rd(q) + '</span>' : '') +
         '</div>';
-    }).join('') + (gi === 0 ? '<div class="item cust" style="--c:#8e98a0"><button class="add" data-cust="1"><span class="n">+ จานสีอื่น</span><span class="p">เลือกสี ใส่ราคาเอง</span></button></div>' : '') + '</div>').join('');
+    }).join('') + (gi === 0 ? '<div class="item cust" style="--c:#8e98a0"><button class="add" data-cust="1"><span class="n">อื่นๆ</span><span class="p">จานสีอื่น / กลับบ้าน</span></button></div>' : '') + '</div>').join('');
 }
 function renderBar() {
   const n = Object.keys(cart).length;
@@ -277,7 +281,9 @@ function renderBar() {
   $('pay').classList.toggle('off', n === 0);
   const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
   const note = window.cloudError ? ' · เชื่อม Firebase ไม่ได้ (แตะ)' : (window.cloud && !window.cloud.user) ? ' · ยังไม่ล็อกอิน (แตะ)' : '';
-  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล' + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '') + note;
+  const live = remote && remote.day === bkk(new Date());
+  const tt = live ? remote.total : stats.total, bb = live ? remote.bills : stats.bills;
+  $('today').textContent = 'วันนี้ ' + fmt(tt) + ' · ' + bb + ' บิล' + (live ? '' : ' (ในเครื่อง)') + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '') + note;
 }
 function renderRows() {
   if (!Object.keys(cart).length) { closeSheet(); return; }
@@ -322,9 +328,11 @@ function openSheet() {
   renderRows();
 }
 function closeSheet() { $('ov').classList.remove('open'); }
-function toast(t) {
-  const e = $('toast'); e.textContent = t; e.classList.add('show');
-  setTimeout(() => e.classList.remove('show'), 1800);
+let toastT = null;
+function toast(t, ms, kind) {
+  const e = $('toast'); e.textContent = t; e.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => e.classList.remove('show'), ms || 1800);
 }
 
 $('menu').addEventListener('click', e => {
@@ -387,7 +395,7 @@ function checkBill() {
   }
   return null;
 }
-$('done').addEventListener('click', () => {
+$('done').addEventListener('click', async () => {
   const c = checkBill();
   if (c) {
     if (c.fix) { closeSheet(); toast(c.msg); openQty(c.fix); return; }
@@ -396,12 +404,27 @@ $('done').addEventListener('click', () => {
     return;
   }
   const t = total();
-  queueBill();
+  const label = fmt(t) + (payMode === 'scan' ? ' (แสกนจ่าย)' : '');
+  const id = queueBill();
   stats.total = rd(stats.total + t); stats.bills += 1;
   save('pos-stats', stats);
   resetBill(); closeSheet(); update();
-  toast('บันทึกบิล ' + fmt(t) + (payMode === 'scan' ? ' (แสกนจ่าย)' : '') + ' แล้ว');
+  toast('บันทึกบิล ' + label + ' แล้ว กำลังส่งขึ้นระบบ...', 20000);
+  const st = await billStatus(id);
+  if (st === 'ok') toast('ส่งบิล ' + label + ' ขึ้นระบบแล้ว ✓', 2500, 'ok');
+  else if (st === 'failed') toast('ส่งบิล ' + label + ' ไม่ผ่าน (แตะแถบด้านบนดูรายละเอียด)', 5000, 'bad');
+  else if (st === 'login') toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว แต่ยังไม่ได้ล็อกอิน รอส่ง', 5000, 'bad');
+  else toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว ยังส่งไม่ได้ จะส่งให้อัตโนมัติเมื่อมีเน็ต', 5000, 'bad');
 });
+async function billStatus(id) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 8000) {
+    if (!listOf('pos-queue').some(b => b.id === id)) return listOf('pos-failed').some(f => f.bill && f.bill.id === id) ? 'failed' : 'ok';
+    if (window.cloud && !window.cloud.user) return 'login';
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return 'pending';
+}
 
 /* ---- quantity popup ---- */
 let qid = null;
@@ -449,10 +472,10 @@ $('qzero').addEventListener('click', () => { setQ(qid, 0); renderQty(); });
 $('qclose').addEventListener('click', closeQty);
 $('qov').addEventListener('click', e => { if (e.target === $('qov')) closeQty(); });
 
-/* ---- custom plate ---- */
+/* ---- custom plate / takeaway ("อื่นๆ") ---- */
 let cc = null;
 function renderCpal() {
-  $('cpal').innerHTML = PRESETS.slice(0, 3).map(p => '<button class="cb' + (p[1] === cc ? ' sel' : '') + '" data-c="' + p[1] + '" style="--c:' + p[1] + '">สี' + p[0] + '</button>').join('');
+  $('cpal').innerHTML = PRESETS.filter(p => CPICK.indexOf(p[0]) >= 0).map(p => '<button class="cb' + (p[1] === cc ? ' sel' : '') + '" data-c="' + p[1] + '" style="--c:' + p[1] + '">' + (p[0] === 'กลับบ้าน' ? p[0] : 'สี' + p[0]) + '</button>').join('');
 }
 function openCust() { $('cprice').value = ''; cc = null; showErr('cerr', '', 'cprice'); renderCpal(); $('cov').classList.add('open'); }
 $('menu').addEventListener('click', e => { if (e.target.closest('[data-cust]')) openCust(); });
@@ -466,12 +489,12 @@ $('cprq').addEventListener('click', e => { const b = e.target.closest('[data-pr]
 $('cadd').addEventListener('click', () => addCustom(num($('cprice').value)));
 $('cprice').addEventListener('input', () => showErr('cerr', '', 'cprice'));
 function addCustom(p) {
-  if (!cc) { showErr('cerr', 'ยังไม่ได้เลือกสีจาน กดเลือกสีฟ้า ชมพู หรือน้ำตาลก่อน'); return; }
+  if (!cc) { showErr('cerr', 'ยังไม่ได้เลือก กดเลือกสีฟ้า ชมพู น้ำตาล หรือกลับบ้านก่อน'); return; }
   if (!isFinite(p)) { showErr('cerr', 'ยังไม่ได้กรอกราคา หรือราคาไม่ใช่ตัวเลข', 'cprice'); return; }
   if (p <= 0 || p > MAXP) { showErr('cerr', 'ราคาต้องมากกว่า 0 และไม่เกิน ' + th(MAXP) + ' บาท', 'cprice'); return; }
   const pr = PRESETS.find(x => x[1] === cc);
   const id = 'x' + cc.slice(1) + '_' + rd(p);
-  custom[id] = {id: id, g: 0, n: pr ? 'สี' + pr[0] : 'สีอื่น', p: rd(p), c: cc};
+  custom[id] = {id: id, g: 0, n: pr ? (pr[0] === 'กลับบ้าน' ? pr[0] : 'สี' + pr[0]) : 'สีอื่น', p: rd(p), c: cc};
   cart[id] = rd((cart[id] || 0) + 1);
   $('cov').classList.remove('open');
   update();
@@ -489,18 +512,20 @@ function queueBill() {
   if (payMode === 'cash') o.received = num($('recv').value);
   const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
   flush();
+  return o.id;
 }
 let sending = false, sendSince = 0;
 async function flush() {
   if (sending) return;
   sending = true;
+  let sent = 0;
   try {
     let q;
     while ((q = listOf('pos-queue')).length) {
       if (!window.cloud || !window.cloud.user) break;            // Firebase not loaded yet, or not signed in
       const bill = q[0];
       sendSince = Date.now();
-      try { await window.cloud.write(bill); }
+      try { await window.cloud.write(bill); sent++; }
       catch (e) {
         if (e && (e.code === 'permission-denied' || e.code === 'invalid-argument')) {
           const f = listOf('pos-failed'); f.push({bill: bill, error: e.code, message: String(e.message || '')}); save('pos-failed', f);   // rejected for good: keep a copy
@@ -508,16 +533,28 @@ async function flush() {
       }
       save('pos-queue', listOf('pos-queue').filter(b => b.id !== bill.id));
     }
-  } finally { sending = false; sendSince = 0; renderBar(); }
+  } finally { sending = false; sendSince = 0; renderBar(); if (sent) refreshToday(); }
 }
-window.addEventListener('online', flush);
-setInterval(flush, 60000);
+/* today's total + bill count come from Firebase */
+let rtSeq = 0;
+async function refreshToday() {
+  if (!window.cloud || !window.cloud.user) return;
+  const my = ++rtSeq, day = bkk(new Date());
+  try {
+    const bills = await window.cloud.range(day, day);
+    if (my !== rtSeq) return;
+    remote = {day: day, total: rd(bills.reduce((s, b) => s + (Number(b.total) || 0), 0)), bills: bills.length};
+    renderBar();
+  } catch (e) { /* keep showing the last known numbers */ }
+}
+window.addEventListener('online', () => { flush(); refreshToday(); });
+setInterval(() => { flush(); refreshToday(); }, 60000);
 
 /* ---- login ---- */
 function showLogin() { showErr('lerr', ''); $('lov').classList.add('open'); }
 function hideLogin() { $('lov').classList.remove('open'); }
 window.addEventListener('cloud-auth', () => {
-  if (window.cloud && window.cloud.user) { hideLogin(); flush(); } else if (window.cloud) showLogin();
+  if (window.cloud && window.cloud.user) { hideLogin(); flush(); refreshToday(); } else if (window.cloud) showLogin();
   renderBar();
 });
 $('today').addEventListener('click', showStatus);
