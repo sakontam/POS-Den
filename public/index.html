@@ -75,7 +75,7 @@ h3{font-size:14px;font-weight:600;color:var(--muted);margin:18px 2px 8px;display
 .trow{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;font-size:16px}
 .trow b{font-size:30px}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
-#recv,#cprice,#qpi{width:100%;height:52px;font:inherit;font-size:24px;font-weight:600;padding:0 14px;border:1px solid var(--line);
+#recv,#cprice,#qpi,#lemail,#lpw{width:100%;height:52px;font:inherit;font-size:24px;font-weight:600;padding:0 14px;border:1px solid var(--line);
   border-radius:12px;background:var(--bg);color:var(--text)}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .quick button{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:500}
@@ -165,6 +165,27 @@ label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
     <button class="done" id="cadd" style="margin-top:16px">เพิ่มลงบิล</button>
   </div>
 </div>
+<div class="ov" id="lov">
+  <div class="panel">
+    <div class="ph"><h2>ล็อกอินร้าน</h2><button class="ghost" id="lclose">ไว้ทีหลัง</button></div>
+    <label for="lemail">อีเมล</label>
+    <input id="lemail" type="email" inputmode="email" autocomplete="username" autocapitalize="off">
+    <label for="lpw">รหัสผ่าน</label>
+    <input id="lpw" type="password" autocomplete="current-password">
+    <div class="err" id="lerr" style="margin-top:12px"></div>
+    <button class="done" id="lgo" style="margin-top:16px">เข้าสู่ระบบ</button>
+  </div>
+</div>
+<div class="ov" id="sov">
+  <div class="panel">
+    <div class="ph"><h2>สถานะการส่งข้อมูล</h2><button class="ghost" id="sclose">ปิด</button></div>
+    <div id="sbody" style="white-space:pre-wrap;line-height:1.8;font-size:16px;word-break:break-word"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <button class="ghost" id="slogin">ล็อกอิน</button>
+      <button class="done" id="sretry" style="padding:12px">ส่งอีกครั้ง</button>
+    </div>
+  </div>
+</div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -231,7 +252,8 @@ function renderBar() {
   $('cnt').textContent = n + ' รายการ';
   $('pay').classList.toggle('off', n === 0);
   const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
-  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล' + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '');
+  const note = window.cloudError ? ' · เชื่อม Firebase ไม่ได้ (แตะ)' : (window.cloud && !window.cloud.user) ? ' · ยังไม่ล็อกอิน (แตะ)' : '';
+  $('today').textContent = 'วันนี้ ' + fmt(stats.total) + ' · ' + stats.bills + ' บิล' + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '') + note;
 }
 function renderRows() {
   if (!Object.keys(cart).length) { closeSheet(); return; }
@@ -433,45 +455,128 @@ function addCustom(p) {
 }
 
 Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
-/* ---- send bills to the server (saved in SQLite) ---- */
+/* ---- send bills to Firebase (queue lives in the phone until Firebase confirms) ---- */
 const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
 function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 10); }
 function queueBill() {
-  const o = {id: newId(), at: new Date().toISOString(), pay: payMode,
-    items: ITEMS.filter(i => cart[i.id]).map(i => ({name: i.n, price: i.p, qty: cart[i.id]}))};
+  const items = ITEMS.filter(i => cart[i.id]).map(i => ({name: i.n, price: i.p, qty: cart[i.id]}));
+  const o = {id: newId(), at: new Date().toISOString(), pay: payMode, items: items,
+    total: rd(items.reduce((a, i) => a + i.price * i.qty, 0))};
   if (payMode === 'cash') o.received = num($('recv').value);
   const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
   flush();
 }
-let sending = false;
+let sending = false, sendSince = 0;
 async function flush() {
   if (sending) return;
   sending = true;
   try {
     let q;
-    while ((q = listOf('pos-queue')).length) {      // always read the queue fresh: bills may be added while one is being sent
+    while ((q = listOf('pos-queue')).length) {
+      if (!window.cloud || !window.cloud.user) break;            // Firebase not loaded yet, or not signed in
       const bill = q[0];
-      const r = await fetch('/api/orders', {method: 'POST', headers: {'Content-Type': 'application/json', 'x-pin': load('pos-pin', '')}, body: JSON.stringify(bill)});
-      if (r.status === 401) {
-        const v = prompt('ใส่รหัสผ่านร้าน เพื่อส่งยอดขายขึ้นระบบ');
-        if (v && v.trim()) { save('pos-pin', v.trim()); setTimeout(flush, 0); }
-        break;
+      sendSince = Date.now();
+      try { await window.cloud.write(bill); }
+      catch (e) {
+        if (e && (e.code === 'permission-denied' || e.code === 'invalid-argument')) {
+          const f = listOf('pos-failed'); f.push({bill: bill, error: e.code, message: String(e.message || '')}); save('pos-failed', f);   // rejected for good: keep a copy
+        } else break;                                            // temporary problem: try again later
       }
-      if (r.status === 400) {
-        const e = await r.json().catch(() => ({}));
-        const f = listOf('pos-failed'); f.push({bill: bill, error: e.error || ''}); save('pos-failed', f);
-      } else if (!r.ok) break;
-      save('pos-queue', listOf('pos-queue').filter(x => x.id !== bill.id));
+      save('pos-queue', listOf('pos-queue').filter(b => b.id !== bill.id));
     }
-  } catch (e) { /* offline: keep the queue and try again later */ }
-  sending = false;
-  renderBar();
+  } finally { sending = false; sendSince = 0; renderBar(); }
 }
 window.addEventListener('online', flush);
 setInterval(flush, 60000);
 
+/* ---- login ---- */
+function showLogin() { showErr('lerr', ''); $('lov').classList.add('open'); }
+function hideLogin() { $('lov').classList.remove('open'); }
+window.addEventListener('cloud-auth', () => {
+  if (window.cloud && window.cloud.user) { hideLogin(); flush(); } else if (window.cloud) showLogin();
+  renderBar();
+});
+$('today').addEventListener('click', showStatus);
+$('lclose').addEventListener('click', hideLogin);
+async function doLogin() {
+  const email = $('lemail').value.trim(), pw = $('lpw').value;
+  if (!email || !pw) { showErr('lerr', 'ยังไม่ได้กรอกอีเมลหรือรหัสผ่าน'); return; }
+  if (!window.cloud) { showErr('lerr', 'ยังเชื่อมต่อระบบไม่ได้ ลองรีเฟรชหน้านี้'); return; }
+  $('lgo').disabled = true;
+  try { await window.cloud.login(email, pw); $('lpw').value = ''; }
+  catch (e) {
+    const m = {'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/invalid-email': 'อีเมลไม่ถูกต้อง',
+      'auth/network-request-failed': 'ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่'};
+    showErr('lerr', m[e && e.code] || 'เข้าสู่ระบบไม่สำเร็จ (' + ((e && e.code) || 'unknown') + ')');
+  }
+  $('lgo').disabled = false;
+}
+$('lgo').addEventListener('click', doLogin);
+$('lpw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+/* ---- status screen: tap the line at the top right ---- */
+function showStatus() {
+  const q = listOf('pos-queue'), f = listOf('pos-failed'), last = f.length ? f[f.length - 1] : null;
+  const wait = sendSince ? ' (ค้างมา ' + Math.round((Date.now() - sendSince) / 1000) + ' วินาที)' : '';
+  $('sbody').textContent = [
+    'Firebase: ' + (window.cloudError ? 'โหลดไม่สำเร็จ - ' + window.cloudError : window.cloud ? 'โหลดแล้ว' : 'กำลังโหลด...'),
+    'ล็อกอิน: ' + (window.cloud && window.cloud.user ? window.cloud.user.email : 'ยังไม่ได้ล็อกอิน'),
+    'รอส่ง: ' + q.length + ' บิล' + wait,
+    'ส่งไม่ผ่าน: ' + f.length + ' บิล' + (last ? '\nล่าสุด: ' + last.error + (last.message ? ' - ' + last.message : '') : '')
+  ].join('\n');
+  $('sov').classList.add('open');
+}
+$('sclose').addEventListener('click', () => $('sov').classList.remove('open'));
+$('slogin').addEventListener('click', () => { $('sov').classList.remove('open'); showLogin(); });
+$('sretry').addEventListener('click', () => {
+  const back = listOf('pos-failed').map(x => x.bill);
+  save('pos-queue', listOf('pos-queue').concat(back)); save('pos-failed', []);
+  flush(); renderBar(); setTimeout(showStatus, 600);
+});
+
 update();
 flush();
+</script>
+<script type="module">
+const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
+try {
+  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp }] =
+    await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+
+  const app = initializeApp({
+    apiKey: "AIzaSyDzN3UMX74m9zoW56Cq3zv9a4VmE_x2GI0",
+    authDomain: "pos-denocha.firebaseapp.com",
+    projectId: "pos-denocha",
+    storageBucket: "pos-denocha.firebasestorage.app",
+    messagingSenderId: "342507501754",
+    appId: "1:342507501754:web:81bee6edf5d256db032a83"
+  });
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // The page above talks to Firebase only through window.cloud
+  window.cloud = {
+    user: null,
+    login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
+    write(o) {
+      const at = new Date(o.at);
+      const d = {
+        at: Timestamp.fromDate(at),
+        day: at.toLocaleDateString('sv-SE', {timeZone: 'Asia/Bangkok'}),
+        pay: o.pay,
+        total: o.total,
+        items: o.items.map(i => ({name: i.name, price: i.price, qty: i.qty}))
+      };
+      if (o.pay === 'cash') { d.received = o.received; d.change = Math.round((o.received - o.total) * 100) / 100; }
+      return setDoc(doc(db, 'orders', o.id), d);   // same id again = same bill, never doubled
+    }
+  };
+  onAuthStateChanged(auth, u => { window.cloud.user = u; window.dispatchEvent(new Event('cloud-auth')); },
+    err => { window.cloudError = String((err && err.code) || err); window.dispatchEvent(new Event('cloud-auth')); });
+} catch (e) {
+  window.cloudError = String((e && e.message) || e);
+  window.dispatchEvent(new Event('cloud-auth'));
+}
 </script>
 </body>
 </html>
