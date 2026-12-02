@@ -1,1383 +1,777 @@
 <!DOCTYPE html>
 <html lang="th">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>POS ร้านค้า</title>
-  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    :root {
-      --bg: #edf1f4;
-      --surface: #ffffff;
-      --text: #13202a;
-      --muted: #5b6a75;
-      --line: #d6dee4;
-      --btn: #13202a;
-      --btn-text: #ffffff;
-      --ok: #0d7a4f;
-      --bad: #c23b3b;
-      --ov: rgba(10, 18, 24, .5);
-      color-scheme: light;
-      box-sizing: border-box;
-      padding-top: env(safe-area-inset-top, 0px);
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-    }
-
-    @media (prefers-color-scheme:dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #0e1419;
-        --surface: #182026;
-        --text: #eef3f6;
-        --muted: #93a1ab;
-        --line: #2a343c;
-        --btn: #eef3f6;
-        --btn-text: #0e1419;
-        --ok: #4fd29b;
-        --bad: #ff8080;
-        --ov: rgba(0, 0, 0, .6);
-        color-scheme: dark;
-      }
-    }
-
-    :root[data-theme="dark"] {
-      --bg: #0e1419;
-      --surface: #182026;
-      --text: #eef3f6;
-      --muted: #93a1ab;
-      --line: #2a343c;
-      --btn: #eef3f6;
-      --btn-text: #0e1419;
-      --ok: #4fd29b;
-      --bad: #ff8080;
-      --ov: rgba(0, 0, 0, .6);
-      color-scheme: dark;
-    }
-
-    html {
-      scroll-padding-top: env(safe-area-inset-top, 0px);
-      background: var(--bg)
-    }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: inherit
-    }
-
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Prompt', 'Noto Sans Thai', system-ui, sans-serif;
-      padding: 12px 12px 130px;
-      max-width: 560px;
-      margin-inline: auto;
-      -webkit-text-size-adjust: 100%
-    }
-
-    button {
-      -webkit-user-select: none;
-      user-select: none;
-      -webkit-touch-callout: none;
-      font: inherit;
-      color: inherit;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      cursor: pointer
-    }
-
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px
-    }
-
-    h1 {
-      font-size: 20px;
-      font-weight: 700;
-      margin: 0
-    }
-
-    .today {
-      font-size: 13px;
-      color: var(--muted);
-      text-align: right
-    }
-
-    h3 {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
-      margin: 18px 2px 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center
-    }
-
-    .edit {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 6px 12px;
-      font-size: 13px
-    }
-
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px
-    }
-
-    .item {
-      position: relative;
-      border: 1px solid var(--line);
-      border-left: 7px solid var(--c);
-      border-radius: 14px;
-      background: color-mix(in srgb, var(--c) 14%, var(--surface));
-      min-height: 88px
-    }
-
-    .item.on {
-      border-color: var(--c);
-      box-shadow: 0 0 0 2px var(--c)
-    }
-
-    .add {
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      align-items: flex-start;
-      width: 100%;
-      height: 100%;
-      min-height: 86px;
-      padding: 12px;
-      border: 0;
-      background: none;
-      text-align: left
-    }
-
-    .add:active {
-      background: color-mix(in srgb, var(--c) 22%, transparent)
-    }
-
-    .n {
-      font-size: 17px;
-      font-weight: 600;
-      line-height: 1.25
-    }
-
-    .p {
-      font-size: 14px;
-      color: var(--muted)
-    }
-
-    .badge {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      min-width: 30px;
-      height: 30px;
-      padding: 0 8px;
-      border-radius: 15px;
-      display: grid;
-      place-items: center;
-      background: var(--btn);
-      color: var(--btn-text);
-      font-weight: 700;
-      font-size: 15px;
-      pointer-events: none
-    }
-
-    .minus {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      width: 38px;
-      height: 38px;
-      border-radius: 19px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 22px;
-      line-height: 1;
-      display: grid;
-      place-items: center;
-      padding: 0
-    }
-
-    .bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 5;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-      background: var(--surface);
-      border-top: 1px solid var(--line)
-    }
-
-    .bar .sum {
-      flex: 1;
-      min-width: 0
-    }
-
-    .bar small {
-      display: block;
-      font-size: 12px;
-      color: var(--muted)
-    }
-
-    .bar b {
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1.1;
-      white-space: nowrap
-    }
-
-    .ghost {
-      border: 1px solid var(--line);
-      background: var(--surface);
-      border-radius: 12px;
-      padding: 10px 14px;
-      font-size: 15px;
-      min-height: 44px
-    }
-
-    .pay {
-      border: 0;
-      border-radius: 14px;
-      background: var(--btn);
-      color: var(--btn-text);
-      font-size: 18px;
-      font-weight: 600;
-      padding: 14px 22px
-    }
-
-    .pay:disabled {
-      opacity: .35
-    }
-
-    .ov {
-      position: fixed;
-      inset: 0;
-      z-index: 10;
-      background: var(--ov);
-      display: none;
-      align-items: flex-end;
-      justify-content: center
-    }
-
-    .ov.open {
-      display: flex
-    }
-
-    .panel {
-      overscroll-behavior: contain;
-      width: 100%;
-      max-width: 560px;
-      max-height: 92%;
-      overflow-y: auto;
-      background: var(--surface);
-      border-radius: 20px 20px 0 0;
-      padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px))
-    }
-
-    .ph {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px
-    }
-
-    .ph h2 {
-      font-size: 18px;
-      margin: 0
-    }
-
-    .row {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 4px 10px;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--line);
-      align-items: center
-    }
-
-    .row .nm {
-      font-weight: 600
-    }
-
-    .row .nm span {
-      display: block;
-      font-weight: 400;
-      font-size: 13px;
-      color: var(--muted)
-    }
-
-    .row .lt {
-      font-weight: 600;
-      text-align: right
-    }
-
-    .qty {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      grid-column: 1 / -1
-    }
-
-    .qty button {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 22px;
-      padding: 0
-    }
-
-    .qty input {
-      width: 70px;
-      height: 44px;
-      text-align: center;
-      font: inherit;
-      font-size: 17px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--bg);
-      color: var(--text)
-    }
-
-    .qty .lt {
-      margin-left: auto
-    }
-
-    .trow {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      margin: 14px 0 6px;
-      font-size: 16px
-    }
-
-    .trow b {
-      font-size: 30px
-    }
-
-    label {
-      display: block;
-      font-size: 14px;
-      color: var(--muted);
-      margin: 10px 0 6px
-    }
-
-    #recv,
-    #cprice,
-    #qpi,
-    #lemail,
-    #lpw {
-      width: 100%;
-      height: 52px;
-      font: inherit;
-      font-size: 24px;
-      font-weight: 600;
-      padding: 0 14px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--bg);
-      color: var(--text)
-    }
-
-    .quick {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 10px
-    }
-
-    .quick button {
-      height: 46px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 17px;
-      font-weight: 500
-    }
-
-    .chg {
-      margin: 14px 0;
-      padding: 14px;
-      border-radius: 14px;
-      background: var(--bg);
-      text-align: center;
-      font-size: 16px;
-      color: var(--muted)
-    }
-
-    .chg b {
-      display: block;
-      font-size: 34px;
-      line-height: 1.2
-    }
-
-    .chg.ok b {
-      color: var(--ok)
-    }
-
-    .chg.bad b {
-      color: var(--bad)
-    }
-
-    .done {
-      width: 100%;
-      border: 0;
-      border-radius: 14px;
-      background: var(--btn);
-      color: var(--btn-text);
-      font-size: 18px;
-      font-weight: 600;
-      padding: 16px
-    }
-
-    .toast {
-      position: fixed;
-      left: 50%;
-      bottom: calc(100px + env(safe-area-inset-bottom, 0px));
-      transform: translateX(-50%);
-      z-index: 20;
-      background: var(--btn);
-      color: var(--btn-text);
-      padding: 10px 18px;
-      border-radius: 20px;
-      font-size: 15px;
-      display: none;
-      max-width: 90%;
-      text-align: center;
-      width: max-content
-    }
-
-    .toast.show {
-      display: block
-    }
-
-    .toast.ok {
-      background: var(--ok);
-      color: var(--btn-text)
-    }
-
-    .toast.bad {
-      background: var(--bad);
-      color: var(--btn-text)
-    }
-
-    .pr {
-      padding: 12px 0;
-      border-bottom: 1px solid var(--line)
-    }
-
-    .pr .top {
-      display: flex;
-      gap: 8px;
-      align-items: center
-    }
-
-    .pr .sw {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      border: 2px solid var(--line);
-      background: var(--c);
-      flex: none;
-      padding: 0
-    }
-
-    .pr input.nm,
-    .pr input.pp {
-      height: 44px;
-      font: inherit;
-      font-size: 16px;
-      padding: 0 10px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--bg);
-      color: var(--text)
-    }
-
-    .pr input.nm {
-      flex: 1;
-      min-width: 0
-    }
-
-    .pr input.pp {
-      width: 80px;
-      text-align: center
-    }
-
-    .pr .del {
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--bad);
-      font-size: 18px;
-      padding: 0;
-      flex: none
-    }
-
-    .pal {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px
-    }
-
-    .pal button {
-      width: 36px;
-      height: 36px;
-      border-radius: 18px;
-      border: 3px solid var(--surface);
-      box-shadow: 0 0 0 1px var(--line);
-      background: var(--c);
-      padding: 0
-    }
-
-    .pal button.sel {
-      box-shadow: 0 0 0 3px var(--text)
-    }
-
-    .pal input[type=color] {
-      width: 36px;
-      height: 36px;
-      padding: 0;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: none
-    }
-
-    .item.cust {
-      border-style: dashed;
-      background: var(--surface)
-    }
-
-    .pay.off {
-      opacity: .35
-    }
-
-    .err {
-      display: none;
-      margin: 0 0 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      background: color-mix(in srgb, var(--bad) 14%, var(--surface));
-      color: var(--bad);
-      font-size: 15px;
-      font-weight: 500
-    }
-
-    .bad {
-      border-color: var(--bad) !important
-    }
-
-    .seg {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 12px 0 4px
-    }
-
-    .seg button {
-      height: 50px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 17px;
-      font-weight: 600
-    }
-
-    .seg button.on {
-      background: var(--btn);
-      color: var(--btn-text);
-      border-color: var(--btn)
-    }
-
-    .pal button.cb {
-      flex: 1 1 40%;
-      width: auto;
-      height: 52px;
-      border-radius: 14px;
-      color: #fff;
-      font-size: 17px;
-      font-weight: 600
-    }
-
-    .qbig {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 14px;
-      margin: 14px 0
-    }
-
-    .qbig button {
-      width: 64px;
-      height: 64px;
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      font-size: 32px;
-      padding: 0
-    }
-
-    .qbig input {
-      width: 110px;
-      height: 64px;
-      text-align: center;
-      font: inherit;
-      font-size: 32px;
-      font-weight: 700;
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      background: var(--bg);
-      color: var(--text)
-    }
-
-    .q5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 8px
-    }
-
-    .q5 button {
-      height: 54px;
-      border-radius: 12px;
-      border: 0;
-      background: var(--btn);
-      color: var(--btn-text);
-      font-size: 18px;
-      font-weight: 600
-    }
-
-    @media (max-width:360px) {
-      .bar b {
-        font-size: 24px
-      }
-
-      .pay {
-        padding: 14px 16px
-      }
-
-      .bar .ghost {
-        padding: 10px 12px
-      }
-
-      .n {
-        font-size: 16px
-      }
-    }
-
-    #sumBtn {
-      min-height: 44px;
-      font-size: 15px;
-      padding: 0 14px
-    }
-
-    header {
-      flex-wrap: wrap
-    }
-
-    .today {
-      flex-basis: 100%;
-      text-align: left;
-      padding: 4px 0;
-      min-height: 32px
-    }
-
-    .sg {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin: 12px 0
-    }
-
-    .sg div {
-      background: var(--bg);
-      border-radius: 12px;
-      padding: 10px 12px
-    }
-
-    .sg small {
-      display: block;
-      color: var(--muted);
-      font-size: 13px
-    }
-
-    .sg b {
-      font-size: 22px
-    }
-
-    .tb {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 15px
-    }
-
-    .tb td {
-      padding: 8px 4px;
-      border-bottom: 1px solid var(--line)
-    }
-
-    .tb td:last-child {
-      text-align: right;
-      white-space: nowrap
-    }
-
-    .rh {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--muted);
-      margin: 16px 0 4px
-    }
-
-    .r4 {
-      grid-template-columns: repeat(4, 1fr)
-    }
-
-    .r4 button {
-      font-size: 15px;
-      padding: 0 2px
-    }
-
-    .r4 button.on {
-      background: var(--btn);
-      color: var(--btn-text);
-      border-color: var(--btn)
-    }
-
-    #rdate {
-      width: 100%;
-      height: 48px;
-      font: inherit;
-      font-size: 18px;
-      padding: 0 12px;
-      margin-top: 10px;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      background: var(--bg);
-      color: var(--text)
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>POS ร้านค้า</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#edf1f4;--surface:#ffffff;--text:#13202a;--muted:#5b6a75;--line:#d6dee4;
+  --btn:#13202a;--btn-text:#ffffff;--ok:#0d7a4f;--bad:#c23b3b;--ov:rgba(10,18,24,.5);
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1419;--surface:#182026;--text:#eef3f6;--muted:#93a1ab;--line:#2a343c;
+    --btn:#eef3f6;--btn-text:#0e1419;--ok:#4fd29b;--bad:#ff8080;--ov:rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1419;--surface:#182026;--text:#eef3f6;--muted:#93a1ab;--line:#2a343c;
+  --btn:#eef3f6;--btn-text:#0e1419;--ok:#4fd29b;--bad:#ff8080;--ov:rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'Prompt','Noto Sans Thai',system-ui,sans-serif;
+  padding:12px 12px 130px;max-width:560px;margin-inline:auto;-webkit-text-size-adjust:100%}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font:inherit;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:4px}
+h1{font-size:20px;font-weight:700;margin:0}
+.today{font-size:13px;color:var(--muted);text-align:right}
+h3{font-size:14px;font-weight:600;color:var(--muted);margin:18px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.edit{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:6px 12px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.item{position:relative;border:1px solid var(--line);border-left:7px solid var(--c);border-radius:14px;
+  background:color-mix(in srgb,var(--c) 14%,var(--surface));min-height:88px}
+.item.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.add{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;width:100%;height:100%;
+  min-height:86px;padding:12px;border:0;background:none;text-align:left}
+.add:active{background:color-mix(in srgb,var(--c) 22%,transparent)}
+.n{font-size:17px;font-weight:600;line-height:1.25}
+.p{font-size:14px;color:var(--muted)}
+.badge{position:absolute;bottom:8px;right:8px;min-width:30px;height:30px;padding:0 8px;border-radius:15px;display:grid;place-items:center;
+  background:var(--btn);color:var(--btn-text);font-weight:700;font-size:15px;pointer-events:none}
+.minus{position:absolute;bottom:8px;right:8px;width:38px;height:38px;border-radius:19px;border:1px solid var(--line);
+  background:var(--surface);font-size:22px;line-height:1;display:grid;place-items:center;padding:0}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;align-items:center;gap:10px;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));background:var(--surface);border-top:1px solid var(--line)}
+.bar .sum{flex:1;min-width:0}
+.bar small{display:block;font-size:12px;color:var(--muted)}
+.bar b{font-size:28px;font-weight:700;line-height:1.1;white-space:nowrap}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 14px;font-size:15px;min-height:44px}
+.pay{border:0;border-radius:14px;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:600;padding:14px 22px}
+.pay:disabled{opacity:.35}
+.ov{position:fixed;inset:0;z-index:10;background:var(--ov);display:none;align-items:flex-end;justify-content:center}
+.ov.open{display:flex}
+.panel{overscroll-behavior:contain;width:100%;max-width:560px;max-height:92%;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px))}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.ph h2{font-size:18px;margin:0}
+.row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.row .nm{font-weight:600}
+.row .nm span{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+.row .lt{font-weight:600;text-align:right}
+.qty{display:flex;align-items:center;gap:6px;grid-column:1 / -1}
+.qty button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:22px;padding:0}
+.qty input{width:70px;height:44px;text-align:center;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:12px;
+  background:var(--bg);color:var(--text)}
+.qty .lt{margin-left:auto}
+.trow{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;font-size:16px}
+.trow b{font-size:30px}
+label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
+#recv,#cprice,#qpi,#lemail,#lpw{width:100%;height:52px;font:inherit;font-size:24px;font-weight:600;padding:0 14px;border:1px solid var(--line);
+  border-radius:12px;background:var(--bg);color:var(--text)}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.quick button{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:500}
+.chg{margin:14px 0;padding:14px;border-radius:14px;background:var(--bg);text-align:center;font-size:16px;color:var(--muted)}
+.chg b{display:block;font-size:34px;line-height:1.2}
+.chg.ok b{color:var(--ok)}.chg.bad b{color:var(--bad)}
+.done{width:100%;border:0;border-radius:14px;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:600;padding:16px}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:20;
+  background:var(--btn);color:var(--btn-text);padding:10px 18px;border-radius:20px;font-size:15px;display:none;max-width:90%;text-align:center;width:max-content}
+.toast.show{display:block}
+.toast.ok{background:var(--ok);color:var(--btn-text)}
+.toast.bad{background:var(--bad);color:var(--btn-text)}
+.pr{padding:12px 0;border-bottom:1px solid var(--line)}
+.pr .top{display:flex;gap:8px;align-items:center}
+.pr .sw{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--c);flex:none;padding:0}
+.pr input.nm,.pr input.pp{height:44px;font:inherit;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.pr input.nm{flex:1;min-width:0}
+.pr input.pp{width:80px;text-align:center}
+.pr .del{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--bad);font-size:18px;padding:0;flex:none}
+.pal{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.pal button{width:36px;height:36px;border-radius:18px;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);background:var(--c);padding:0}
+.pal button.sel{box-shadow:0 0 0 3px var(--text)}
+.pal input[type=color]{width:36px;height:36px;padding:0;border:1px solid var(--line);border-radius:18px;background:none}
+.item.cust{border-style:dashed;background:var(--surface)}
+.pay.off{opacity:.35}
+.err{display:none;margin:0 0 12px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--bad) 14%,var(--surface));color:var(--bad);font-size:15px;font-weight:500}
+.bad{border-color:var(--bad)!important}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 4px}
+.seg button{height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:600}
+.seg button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
+.pal button.cb{flex:1 1 40%;width:auto;height:52px;border-radius:14px;color:#fff;font-size:17px;font-weight:600}
+.qbig{display:flex;align-items:center;justify-content:center;gap:14px;margin:14px 0}
+.qbig button{width:64px;height:64px;border-radius:18px;border:1px solid var(--line);background:var(--surface);font-size:32px;padding:0}
+.qbig input{width:110px;height:64px;text-align:center;font:inherit;font-size:32px;font-weight:700;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--text)}
+.q5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.q5 button{height:54px;border-radius:12px;border:0;background:var(--btn);color:var(--btn-text);font-size:18px;font-weight:600}
+@media (max-width:360px){.bar b{font-size:24px}.pay{padding:14px 16px}.bar .ghost{padding:10px 12px}.n{font-size:16px}}
+#sumBtn{min-height:44px;font-size:15px;padding:0 14px}
+header{flex-wrap:wrap}
+.today{flex-basis:100%;text-align:left;padding:4px 0;min-height:32px}
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.sg div{background:var(--bg);border-radius:12px;padding:10px 12px}
+.sg small{display:block;color:var(--muted);font-size:13px}
+.sg b{font-size:22px}
+.tb{width:100%;border-collapse:collapse;font-size:15px}
+.tb td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.tb td:last-child{text-align:right;white-space:nowrap}
+.rh{font-size:14px;font-weight:600;color:var(--muted);margin:16px 0 4px}
+.r4{grid-template-columns:repeat(4,1fr)}
+.r4 button{font-size:15px;padding:0 2px}
+.r4 button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
+.stack{display:flex;height:18px;border-radius:9px;overflow:hidden;background:var(--bg);margin:6px 0}
+.stack i{display:block;height:100%}
+.lg{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.lg s{display:inline-block;width:10px;height:10px;border-radius:5px;margin-right:6px}
+.cols{display:flex;align-items:stretch;gap:4px;height:160px;overflow-x:auto;padding-top:18px}
+.col{flex:1 0 24px;display:flex;flex-direction:column;align-items:center;min-width:0}
+.bw{flex:1;width:100%;display:flex;align-items:flex-end}
+.bb{position:relative;width:100%;background:#2f9be0;border-radius:4px 4px 0 0}
+.bb em{position:absolute;top:-15px;left:50%;transform:translateX(-50%);font-size:10px;font-style:normal;color:var(--muted);white-space:nowrap}
+.col small{font-size:11px;color:var(--muted);margin-top:3px}
+.hb{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:14px}
+.hb span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb>div{background:var(--bg);border-radius:6px;height:14px}
+.hb i{display:block;height:100%;background:#2f9be0;border-radius:6px}
+.hb b{font-weight:600;font-size:13px}
+#rdate{width:100%;height:48px;font:inherit;font-size:18px;padding:0 12px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+</style>
 </head>
-
 <body>
-  <header>
-    <div style="display:flex;align-items:center;gap:10px">
-      <h1>POS ร้านค้า</h1><button class="edit" id="sumBtn">สรุปยอด</button>
-    </div>
-    <div class="today" id="today"></div>
-  </header>
-  <main id="menu"></main>
+<header>
+  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า </h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
+  <div class="today" id="today"></div>
+</header>
+<main id="menu"></main>
 
-  <div class="bar">
-    <button class="ghost" id="clr">ล้าง</button>
-    <div class="sum"><small id="cnt">0 รายการ</small><b id="tot">฿0</b></div>
-    <button class="pay off" id="pay">คิดเงิน</button>
-  </div>
+<div class="bar">
+  <button class="ghost" id="clr">ล้าง</button>
+  <div class="sum"><small id="cnt">0 รายการ</small><b id="tot">฿0</b></div>
+  <button class="pay off" id="pay">คิดเงิน</button>
+</div>
 
-  <div class="ov" id="ov">
-    <div class="panel">
-      <div class="ph">
-        <h2>สรุปบิล</h2><button class="ghost" id="close">ปิด</button>
-      </div>
-      <div id="rows"></div>
-      <div class="trow"><span>ยอดรวม</span><b id="sTot">฿0</b></div>
-      <div class="seg" id="seg"><button class="on" data-pay="cash">เงินสด</button><button
-          data-pay="scan">แสกนจ่าย</button></div>
-      <div id="cashBox"><label for="recv">รับเงินมา (บาท)</label>
-        <input id="recv" inputmode="decimal" placeholder="0" autocomplete="off">
-        <div class="quick" id="quick"></div>
-        <div class="chg" id="chg">ใส่เงินที่รับมา</div>
-      </div>
-      <div class="chg ok" id="scanBox" style="display:none">ให้ลูกค้าแสกนจ่าย<b id="scanAmt">฿0</b></div>
-      <div class="err" id="berr"></div>
-      <button class="done" id="done">เสร็จสิ้น เริ่มบิลใหม่</button>
-    </div>
+<div class="ov" id="ov">
+  <div class="panel">
+    <div class="ph"><h2>สรุปบิล</h2><button class="ghost" id="close">ปิด</button></div>
+    <div id="rows"></div>
+    <div class="trow"><span>ยอดรวม</span><b id="sTot">฿0</b></div>
+    <div class="seg" id="seg"><button class="on" data-pay="cash">เงินสด</button><button data-pay="scan">แสกนจ่าย</button></div>
+    <div id="cashBox"><label for="recv">รับเงินมา (บาท)</label>
+    <input id="recv" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="quick" id="quick"></div>
+    <div class="chg" id="chg">ใส่เงินที่รับมา</div></div>
+    <div class="chg ok" id="scanBox" style="display:none">ให้ลูกค้าแสกนจ่าย<b id="scanAmt">฿0</b></div>
+    <div class="err" id="berr"></div>
+    <button class="done" id="done">เสร็จสิ้น เริ่มบิลใหม่</button>
   </div>
-  <div class="ov" id="qov">
-    <div class="panel">
-      <div class="ph">
-        <div>
-          <h2 id="qn"></h2>
-          <div class="p" id="qp"></div>
-        </div><button class="ghost" id="qclose">เสร็จ</button>
-      </div>
-      <div id="qpr" style="display:none"><label for="qpi">ราคา (บาท)</label><input id="qpi" inputmode="decimal"
-          placeholder="ใส่ราคา"></div>
-      <div class="qbig"><button id="qm" aria-label="ลด">−</button><input id="qi" inputmode="decimal" value="0"><button
-          id="qpl" aria-label="เพิ่ม">+</button></div>
-      <div class="err" id="qerr"></div>
-      <div class="q5" id="qquick"></div>
-      <div class="trow"><span>รวมรายการนี้</span><b id="qt">฿0</b></div>
-      <button class="ghost" id="qzero" style="width:100%">เอาออกจากบิล</button>
-    </div>
+</div>
+<div class="ov" id="qov">
+  <div class="panel">
+    <div class="ph"><div><h2 id="qn"></h2><div class="p" id="qp"></div></div><button class="ghost" id="qclose">เสร็จ</button></div>
+    <div id="qpr" style="display:none"><label for="qpi">ราคา (บาท)</label><input id="qpi" inputmode="decimal" placeholder="ใส่ราคา"></div>
+    <div class="qbig"><button id="qm" aria-label="ลด">−</button><input id="qi" inputmode="decimal" value="0"><button id="qpl" aria-label="เพิ่ม">+</button></div>
+    <div class="err" id="qerr"></div>
+    <div class="q5" id="qquick"></div>
+    <div class="trow"><span>รวมรายการนี้</span><b id="qt">฿0</b></div>
+    <button class="ghost" id="qzero" style="width:100%">เอาออกจากบิล</button>
   </div>
-  <div class="ov" id="cov">
-    <div class="panel">
-      <div class="ph">
-        <h2>อื่นๆ</h2><button class="ghost" id="cclose">ปิด</button>
-      </div>
-      <label>เลือกสีจาน หรือกลับบ้าน</label>
-      <div class="pal" id="cpal"></div>
-      <label>ราคา (กดเพื่อเพิ่มลงบิลทันที)</label>
-      <div class="quick" id="cprq"><button data-pr="70">฿70</button><button data-pr="100">฿100</button><button
-          data-pr="120">฿120</button></div>
-      <label for="cprice">หรือพิมพ์ราคาเอง (บาท)</label>
-      <input id="cprice" inputmode="decimal" placeholder="0" autocomplete="off">
-      <div class="err" id="cerr" style="margin-top:12px"></div>
-      <button class="done" id="cadd" style="margin-top:16px">เพิ่มลงบิล</button>
-    </div>
+</div>
+<div class="ov" id="cov">
+  <div class="panel">
+    <div class="ph"><h2>อื่นๆ</h2><button class="ghost" id="cclose">ปิด</button></div>
+    <label>เลือกสีจาน หรือกลับบ้าน</label>
+    <div class="pal" id="cpal"></div>
+    <label>ราคา (กดเพื่อเพิ่มลงบิลทันที)</label>
+    <div class="quick" id="cprq"><button data-pr="70">฿70</button><button data-pr="100">฿100</button><button data-pr="120">฿120</button></div>
+    <label for="cprice">หรือพิมพ์ราคาเอง (บาท)</label>
+    <input id="cprice" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="err" id="cerr" style="margin-top:12px"></div>
+    <button class="done" id="cadd" style="margin-top:16px">เพิ่มลงบิล</button>
   </div>
-  <div class="ov" id="lov">
-    <div class="panel">
-      <div class="ph">
-        <h2>ล็อกอินร้าน</h2><button class="ghost" id="lclose">ไว้ทีหลัง</button>
-      </div>
-      <label for="lemail">อีเมล</label>
-      <input id="lemail" type="email" inputmode="email" autocomplete="username" autocapitalize="off">
-      <label for="lpw">รหัสผ่าน</label>
-      <input id="lpw" type="password" autocomplete="current-password">
-      <div class="err" id="lerr" style="margin-top:12px"></div>
-      <button class="done" id="lgo" style="margin-top:16px">เข้าสู่ระบบ</button>
+</div>
+<div class="ov" id="lov">
+  <div class="panel">
+    <div class="ph"><h2>ล็อกอินร้าน</h2><button class="ghost" id="lclose">ไว้ทีหลัง</button></div>
+    <label for="lemail">อีเมล</label>
+    <input id="lemail" type="email" inputmode="email" autocomplete="username" autocapitalize="off">
+    <label for="lpw">รหัสผ่าน</label>
+    <input id="lpw" type="password" autocomplete="current-password">
+    <div class="err" id="lerr" style="margin-top:12px"></div>
+    <button class="done" id="lgo" style="margin-top:16px">เข้าสู่ระบบ</button>
+  </div>
+</div>
+<div class="ov" id="sov">
+  <div class="panel">
+    <div class="ph"><h2>สถานะการส่งข้อมูล</h2><button class="ghost" id="sclose">ปิด</button></div>
+    <div id="sbody" style="white-space:pre-wrap;line-height:1.8;font-size:16px;word-break:break-word"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
+      <button class="ghost" id="slogin">ล็อกอิน</button>
+      <button class="done" id="sretry" style="padding:12px">ส่งอีกครั้ง</button>
     </div>
   </div>
-  <div class="ov" id="sov">
-    <div class="panel">
-      <div class="ph">
-        <h2>สถานะการส่งข้อมูล</h2><button class="ghost" id="sclose">ปิด</button>
-      </div>
-      <div id="sbody" style="white-space:pre-wrap;line-height:1.8;font-size:16px;word-break:break-word"></div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px">
-        <button class="ghost" id="slogin">ล็อกอิน</button>
-        <button class="done" id="sretry" style="padding:12px">ส่งอีกครั้ง</button>
-      </div>
-    </div>
+</div>
+<div class="ov" id="rov">
+  <div class="panel">
+    <div class="ph"><h2>สรุปยอดขาย</h2><button class="ghost" id="rclose">ปิด</button></div>
+    <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
+    <input id="rdate" type="date">
+    <button class="ghost" id="rmode" style="width:100%;margin-top:12px">📊 ดูแบบกราฟ</button>
+    <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
+    <div id="rbody"></div>
   </div>
-  <div class="ov" id="rov">
-    <div class="panel">
-      <div class="ph">
-        <h2>สรุปยอดขาย</h2><button class="ghost" id="rclose">ปิด</button>
-      </div>
-      <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button
-          data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
-      <input id="rdate" type="date">
-      <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
-      <div id="rbody"></div>
-    </div>
-  </div>
-  <div class="toast" id="toast"></div>
+</div>
+<div class="toast" id="toast"></div>
 
-  <script>
-    const $ = id => document.getElementById(id);
-    const BASE = [
-      { id: 'water', g: 1, n: 'น้ำเปล่า', p: 10, c: '#5bb8e6' },
-      { id: 'chry', g: 1, n: 'น้ำเก๊กฮวย', p: 15, c: '#e6b422' },
-      { id: 'pea', g: 1, n: 'น้ำอัญชัญ', p: 15, c: '#6a5acd' },
-      { id: 'corn', g: 1, n: 'น้ำข้าวโพด', p: 25, c: '#f0c419' },
-      { id: 'rice', g: 2, n: 'ข้าว', p: 10, c: '#b8a88a' },
-      { id: 'ball', g: 2, n: 'ลูกชิ้น', p: 5, u: 'ลูก', c: '#c47b4c' },
-      { id: 'strip', g: 2, n: 'ปลาเส้น', p: 70, u: 'เส้น', c: '#e2a15a' },
-      { id: 'gyoza', g: 2, n: 'เกี๊ยวปลา', p: 70, u: 'ขีด', c: '#d9c27a' },
-      { id: 'pork', g: 2, n: 'หมู', p: 25, u: 'ขีด', c: '#e0847a' },
-      { id: 'skin', g: 2, n: 'หนังปลากรอบ', p: 25, u: 'ห่อ', c: '#c9a24a' },
-      { id: 'tofu', g: 2, n: 'เต้าหู้', p: 0, c: '#d9c98c', open: 1 }
-    ];
-    const GN = ['จาน (ราคาตามสี)', 'เครื่องดื่ม', 'ของกิน'];
-    const PRESETS = [['ฟ้า', '#2f9be0'], ['ชมพู', '#ec5f9a'], ['น้ำตาล', '#9a6234'], ['แดง', '#e0443e'], ['ส้ม', '#f08a24'], ['เหลือง', '#f0c419'], ['เขียว', '#3fae5a'], ['ม่วง', '#8a5cd6'], ['ขาว', '#cfd5da'], ['ดำ', '#2a2a2a'], ['เทา', '#8e98a0'], ['กลับบ้าน', '#14a3a3']];
-    const CPICK = ['ฟ้า', 'ชมพู', 'น้ำตาล', 'กลับบ้าน'];
-    const plates = [
-      { id: 'blue', n: 'สีฟ้า', p: 50, c: '#2f9be0' },
-      { id: 'pink', n: 'สีชมพู', p: 60, c: '#ec5f9a' },
-      { id: 'brown', n: 'สีน้ำตาล', p: 80, c: '#9a6234' }
-    ];
-    let custom = obj(load('pos-custom', {}));
-    let prices = obj(load('pos-prices', {}));
-    let ITEMS = [];
-    function buildItems() { ITEMS = plates.map(x => Object.assign({ g: 0 }, x)).concat(BASE.map(x => x.open ? Object.assign({}, x, { p: Math.max(0, Number(prices[x.id]) || 0) }) : x), Object.keys(custom).map(k => custom[k])); }
-    buildItems();
-    const rd = n => Math.round(n * 100) / 100;
-    const fmt = n => '฿' + rd(n).toLocaleString('th-TH');
-    const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-    function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-    function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
-    function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
-    function num(v) { const t = String(v == null ? '' : v).replace(/,/g, '').trim(); return t === '' ? NaN : Number(t); }
-    const MAXQ = 9999, MAXP = 100000;
-    const th = n => n.toLocaleString('th-TH');
-    function showErr(box, msg, input) {
-      $(box).textContent = msg || ''; $(box).style.display = msg ? 'block' : 'none';
-      if (input) $(input).classList.toggle('bad', !!msg);
-    }
+<script>
+const $ = id => document.getElementById(id);
+const BASE = [
+  {id:'water', g:1, n:'น้ำเปล่า', p:10, c:'#5bb8e6'},
+  {id:'chry', g:1, n:'น้ำเก๊กฮวย', p:15, c:'#e6b422'},
+  {id:'pea', g:1, n:'น้ำอัญชัญ', p:15, c:'#6a5acd'},
+  {id:'corn', g:1, n:'น้ำข้าวโพด', p:25, c:'#f0c419'},
+  {id:'rice', g:2, n:'ข้าว', p:10, c:'#b8a88a'},
+  {id:'ball', g:2, n:'ลูกชิ้น', p:5, u:'ลูก', c:'#c47b4c'},
+  {id:'strip', g:2, n:'ปลาเส้น', p:70, u:'เส้น', c:'#e2a15a'},
+  {id:'gyoza', g:2, n:'เกี๊ยวปลา', p:70, u:'ขีด', c:'#d9c27a'},
+  {id:'pork', g:2, n:'หมู', p:25, u:'ขีด', c:'#e0847a'},
+  {id:'skin', g:2, n:'หนังปลากรอบ', p:25, u:'ห่อ', c:'#c9a24a'},
+  {id:'tofu', g:2, n:'เต้าหู้', p:0, c:'#d9c98c', open:1}
+];
+const GN = ['จาน (ราคาตามสี)', 'เครื่องดื่ม', 'ของกิน'];
+const PRESETS = [['ฟ้า','#2f9be0'],['ชมพู','#ec5f9a'],['น้ำตาล','#9a6234'],['แดง','#e0443e'],['ส้ม','#f08a24'],['เหลือง','#f0c419'],['เขียว','#3fae5a'],['ม่วง','#8a5cd6'],['ขาว','#cfd5da'],['ดำ','#2a2a2a'],['เทา','#8e98a0'],['กลับบ้าน','#14a3a3']];
+const CPICK = ['ฟ้า','ชมพู','น้ำตาล','กลับบ้าน'];
+const plates = [
+  {id:'blue', n:'สีฟ้า', p:50, c:'#2f9be0'},
+  {id:'pink', n:'สีชมพู', p:60, c:'#ec5f9a'},
+  {id:'brown', n:'สีน้ำตาล', p:80, c:'#9a6234'}
+];
+let custom = obj(load('pos-custom', {}));
+let prices = obj(load('pos-prices', {}));
+let ITEMS = [];
+function buildItems() { ITEMS = plates.map(x => Object.assign({g: 0}, x)).concat(BASE.map(x => x.open ? Object.assign({}, x, {p: Math.max(0, Number(prices[x.id]) || 0)}) : x), Object.keys(custom).map(k => custom[k])); }
+buildItems();
+const rd = n => Math.round(n * 100) / 100;
+const fmt = n => '฿' + rd(n).toLocaleString('th-TH');
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function load(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function obj(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+function num(v) { const t = String(v == null ? '' : v).replace(/,/g, '').trim(); return t === '' ? NaN : Number(t); }
+const MAXQ = 9999, MAXP = 100000;
+const th = n => n.toLocaleString('th-TH');
+function showErr(box, msg, input) {
+  $(box).textContent = msg || ''; $(box).style.display = msg ? 'block' : 'none';
+  if (input) $(input).classList.toggle('bad', !!msg);
+}
 
-    let cart = obj(load('pos-cart', {}));
-    let stats = obj(load('pos-stats', {}));
-    if (stats.d !== today() || !isFinite(stats.total) || !isFinite(stats.bills)) stats = { d: today(), total: 0, bills: 0 };
-    let remote = null;   // today's totals read from Firebase: {day, total, bills}
+let cart = obj(load('pos-cart', {}));
+let stats = obj(load('pos-stats', {}));
+if (stats.d !== today() || !isFinite(stats.total) || !isFinite(stats.bills)) stats = {d: today(), total: 0, bills: 0};
+let remote = null;   // today's totals read from Firebase: {day, total, bills}
 
-    const total = () => ITEMS.reduce((s, i) => s + i.p * (cart[i.id] || 0), 0);
-    const byId = id => ITEMS.find(i => i.id === id);
+const total = () => ITEMS.reduce((s, i) => s + i.p * (cart[i.id] || 0), 0);
+const byId = id => ITEMS.find(i => i.id === id);
 
-    function renderGrid() {
-      $('menu').innerHTML = GN.map((t, gi) => '<h3><span>' + t + '</span>' + '' + '</h3><div class="grid">' + (gi === 0 && !plates.length ? '<div class="p" style="grid-column:1/-1">ยังไม่มีสีจาน กดตั้งค่าสีจานเพื่อเพิ่ม</div>' : '') +
-        ITEMS.filter(i => i.g === gi).map(i => {
-          const q = cart[i.id] || 0;
-          return '<div class="item' + (q ? ' on' : '') + '" style="--c:' + i.c + '">' +
-            '<button class="add" data-add="' + i.id + '"><span class="n">' + i.n + '</span><span class="p">' + (i.open && !i.p ? 'ยังไม่ตั้งราคา' : '฿' + i.p + (i.u ? ' / ' + i.u : '')) + '</span></button>' +
-            (q ? '<span class="badge">' + rd(q) + '</span>' : '') +
-            '</div>';
-        }).join('') + (gi === 0 ? '<div class="item cust" style="--c:#8e98a0"><button class="add" data-cust="1"><span class="n">อื่นๆ</span><span class="p">จานสีอื่น / กลับบ้าน</span></button></div>' : '') + '</div>').join('');
-    }
-    function renderBar() {
-      const n = Object.keys(cart).length;
-      $('tot').textContent = fmt(total());
-      $('cnt').textContent = n + ' รายการ';
-      $('pay').classList.toggle('off', n === 0);
-      const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
-      const note = window.cloudError ? ' · เชื่อม Firebase ไม่ได้ (แตะ)' : (window.cloud && !window.cloud.user) ? ' · ยังไม่ล็อกอิน (แตะ)' : '';
-      const live = remote && remote.day === bkk(new Date());
-      const tt = live ? remote.total : stats.total, bb = live ? remote.bills : stats.bills;
-      $('today').textContent = 'วันนี้ ' + fmt(tt) + ' · ' + bb + ' บิล' + (live ? '' : ' (ในเครื่อง)') + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '') + note;
-    }
-    function renderRows() {
-      if (!Object.keys(cart).length) { closeSheet(); return; }
-      $('rows').innerHTML = ITEMS.filter(i => cart[i.id]).map(i =>
-        '<div class="row"><div class="nm">' + i.n + '<span>฿' + i.p + (i.u ? ' / ' + i.u : '') + '</span></div><div></div>' +
-        '<div class="qty"><button data-dec="' + i.id + '" aria-label="ลด">\u2212</button>' +
-        '<input data-q="' + i.id + '" inputmode="decimal" value="' + rd(cart[i.id]) + '">' +
-        '<button data-inc="' + i.id + '" aria-label="เพิ่ม">+</button>' +
-        '<span class="lt">' + fmt(i.p * cart[i.id]) + '</span></div></div>').join('');
-      $('sTot').textContent = fmt(total());
-      $('scanAmt').textContent = fmt(total());
-      calcChange();
-    }
-    function calcChange() {
-      showErr('berr', '', 'recv');
-      const r = parseFloat($('recv').value);
-      const box = $('chg');
-      if (isNaN(r)) { box.className = 'chg'; box.textContent = 'ใส่เงินที่รับมา'; return; }
-      const d = rd(r - total());
-      if (d >= 0) { box.className = 'chg ok'; box.innerHTML = 'เงินทอน<b>' + fmt(d) + '</b>'; }
-      else { box.className = 'chg bad'; box.innerHTML = 'ยังขาดอีก<b>' + fmt(-d) + '</b>'; }
-    }
-    function prune() { Object.keys(custom).forEach(k => { if (!cart[k] && k !== qid) delete custom[k]; }); buildItems(); }
-    function update() {
-      prune();
-      renderGrid(); renderBar();
-      if ($('ov').classList.contains('open')) renderRows();
-      save('pos-cart', cart); save('pos-custom', custom);
-    }
-    function change(id, d) {
-      const q = Math.max(0, rd((cart[id] || 0) + d));
-      if (q) cart[id] = q; else delete cart[id];
-      update();
-    }
-    function openSheet() {
-      if (!Object.keys(cart).length) { toast('ยังไม่ได้เลือกสินค้า'); return; }
-      const np = ITEMS.find(i => cart[i.id] && !(i.p > 0));
-      if (np) { toast(np.n + ' ยังไม่ได้ตั้งราคา'); openQty(np.id); return; }
-      $('recv').value = '';
-      setPay('cash');
-      $('ov').classList.add('open');
-      renderRows();
-    }
-    function closeSheet() { $('ov').classList.remove('open'); }
-    let toastT = null;
-    function toast(t, ms, kind) {
-      const e = $('toast'); e.textContent = t; e.className = 'toast show' + (kind ? ' ' + kind : '');
-      clearTimeout(toastT);
-      toastT = setTimeout(() => e.classList.remove('show'), ms || 1800);
-    }
+function renderGrid() {
+  $('menu').innerHTML = GN.map((t, gi) => '<h3><span>' + t + '</span>' + '' + '</h3><div class="grid">' + (gi === 0 && !plates.length ? '<div class="p" style="grid-column:1/-1">ยังไม่มีสีจาน กดตั้งค่าสีจานเพื่อเพิ่ม</div>' : '') +
+    ITEMS.filter(i => i.g === gi).map(i => {
+      const q = cart[i.id] || 0;
+      return '<div class="item' + (q ? ' on' : '') + '" style="--c:' + i.c + '">' +
+        '<button class="add" data-add="' + i.id + '"><span class="n">' + i.n + '</span><span class="p">' + (i.open && !i.p ? 'ยังไม่ตั้งราคา' : '฿' + i.p + (i.u ? ' / ' + i.u : '')) + '</span></button>' +
+        (q ? '<span class="badge">' + rd(q) + '</span>' : '') +
+        '</div>';
+    }).join('') + (gi === 0 ? '<div class="item cust" style="--c:#8e98a0"><button class="add" data-cust="1"><span class="n">อื่นๆ</span><span class="p">จานสีอื่น / กลับบ้าน</span></button></div>' : '') + '</div>').join('');
+}
+function renderBar() {
+  const n = Object.keys(cart).length;
+  $('tot').textContent = fmt(total());
+  $('cnt').textContent = n + ' รายการ';
+  $('pay').classList.toggle('off', n === 0);
+  const qn = listOf('pos-queue').length, fn = listOf('pos-failed').length;
+  const note = window.cloudError ? ' · เชื่อม Firebase ไม่ได้ (แตะ)' : (window.cloud && !window.cloud.user) ? ' · ยังไม่ล็อกอิน (แตะ)' : '';
+  const live = remote && remote.day === bkk(new Date());
+  const tt = live ? remote.total : stats.total, bb = live ? remote.bills : stats.bills;
+  $('today').textContent = 'วันนี้ ' + fmt(tt) + ' · ' + bb + ' บิล' + (live ? '' : ' (ในเครื่อง)') + (qn ? ' · รอส่ง ' + qn : '') + (fn ? ' · ส่งไม่ผ่าน ' + fn : '') + note;
+}
+function renderRows() {
+  if (!Object.keys(cart).length) { closeSheet(); return; }
+  $('rows').innerHTML = ITEMS.filter(i => cart[i.id]).map(i =>
+    '<div class="row"><div class="nm">' + i.n + '<span>฿' + i.p + (i.u ? ' / ' + i.u : '') + '</span></div><div></div>' +
+    '<div class="qty"><button data-dec="' + i.id + '" aria-label="ลด">\u2212</button>' +
+    '<input data-q="' + i.id + '" inputmode="decimal" value="' + rd(cart[i.id]) + '">' +
+    '<button data-inc="' + i.id + '" aria-label="เพิ่ม">+</button>' +
+    '<span class="lt">' + fmt(i.p * cart[i.id]) + '</span></div></div>').join('');
+  $('sTot').textContent = fmt(total());
+  $('scanAmt').textContent = fmt(total());
+  calcChange();
+}
+function calcChange() {
+  showErr('berr', '', 'recv');
+  const r = parseFloat($('recv').value);
+  const box = $('chg');
+  if (isNaN(r)) { box.className = 'chg'; box.textContent = 'ใส่เงินที่รับมา'; return; }
+  const d = rd(r - total());
+  if (d >= 0) { box.className = 'chg ok'; box.innerHTML = 'เงินทอน<b>' + fmt(d) + '</b>'; }
+  else { box.className = 'chg bad'; box.innerHTML = 'ยังขาดอีก<b>' + fmt(-d) + '</b>'; }
+}
+function prune() { Object.keys(custom).forEach(k => { if (!cart[k] && k !== qid) delete custom[k]; }); buildItems(); }
+function update() {
+  prune();
+  renderGrid(); renderBar();
+  if ($('ov').classList.contains('open')) renderRows();
+  save('pos-cart', cart); save('pos-custom', custom);
+}
+function change(id, d) {
+  const q = Math.max(0, rd((cart[id] || 0) + d));
+  if (q) cart[id] = q; else delete cart[id];
+  update();
+}
+function openSheet() {
+  if (!Object.keys(cart).length) { toast('ยังไม่ได้เลือกสินค้า'); return; }
+  const np = ITEMS.find(i => cart[i.id] && !(i.p > 0));
+  if (np) { toast(np.n + ' ยังไม่ได้ตั้งราคา'); openQty(np.id); return; }
+  $('recv').value = '';
+  setPay('cash');
+  $('ov').classList.add('open');
+  renderRows();
+}
+function closeSheet() { $('ov').classList.remove('open'); }
+let toastT = null;
+function toast(t, ms, kind) {
+  const e = $('toast'); e.textContent = t; e.className = 'toast show' + (kind ? ' ' + kind : '');
+  clearTimeout(toastT);
+  toastT = setTimeout(() => e.classList.remove('show'), ms || 1800);
+}
 
-    $('menu').addEventListener('click', e => {
-      const a = e.target.closest('[data-add]'), s = e.target.closest('[data-sub]');
-      if (a) openQty(a.dataset.add);
-      else if (s) change(s.dataset.sub, -1);
-    });
-    $('rows').addEventListener('click', e => {
-      const i = e.target.closest('[data-inc]'), d = e.target.closest('[data-dec]');
-      if (i) change(i.dataset.inc, 1);
-      else if (d) change(d.dataset.dec, -1);
-    });
-    $('rows').addEventListener('change', e => {
-      const id = e.target.dataset.q;
-      if (!id) return;
-      const raw = e.target.value, v = num(raw);
-      if (String(raw).trim() === '' || !isFinite(v) || v < 0) { renderRows(); showErr('berr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'); return; }
-      if (v > MAXQ) cart[id] = MAXQ; else if (v === 0) delete cart[id]; else cart[id] = rd(v);
-      update();
-      if (v > MAXQ) showErr('berr', 'จำนวนสูงสุด ' + th(MAXQ));
-    });
-    $('quick').innerHTML = ['พอดี', 20, 50, 100, 500, 1000].map(v => '<button data-cash="' + v + '">' + (v === 'พอดี' ? v : '฿' + v) + '</button>').join('');
-    $('quick').addEventListener('click', e => {
-      const b = e.target.closest('[data-cash]');
-      if (!b) return;
-      $('recv').value = b.dataset.cash === 'พอดี' ? rd(total()) : b.dataset.cash;
-      calcChange();
-    });
-    $('recv').addEventListener('input', calcChange);
-    let payMode = 'cash';
-    function setPay(m) {
-      payMode = m; showErr('berr', '', 'recv');
-      $('seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pay === m));
-      $('cashBox').style.display = m === 'cash' ? 'block' : 'none';
-      $('scanBox').style.display = m === 'scan' ? 'block' : 'none';
-      $('scanAmt').textContent = fmt(total());
-    }
-    $('seg').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) setPay(b.dataset.pay); });
-    $('pay').addEventListener('click', openSheet);
-    $('close').addEventListener('click', closeSheet);
-    $('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSheet(); });
-    let clrT = null;
-    $('clr').addEventListener('click', () => {
-      if (!Object.keys(cart).length) { toast('ยังไม่มีรายการในบิล'); return; }
-      if (!clrT) { $('clr').textContent = 'ยืนยัน'; clrT = setTimeout(() => { $('clr').textContent = 'ล้าง'; clrT = null; }, 3000); return; }
-      clearTimeout(clrT); clrT = null; $('clr').textContent = 'ล้าง';
-      resetBill(); update();
-    });
-    function checkBill() {
-      const lines = ITEMS.filter(i => cart[i.id]);
-      if (!lines.length) return { msg: 'ยังไม่มีรายการในบิล' };
-      const np = lines.find(i => !(i.p > 0));
-      if (np) return { msg: np.n + ' ยังไม่ได้ตั้งราคา', fix: np.id };
-      const t = total();
-      if (payMode === 'cash') {
-        const raw = $('recv').value, r = num(raw);
-        if (String(raw).trim() === '') return { msg: 'ยังไม่ได้กรอกเงินที่รับมา', input: 'recv' };
-        if (!isFinite(r) || r < 0) return { msg: 'เงินที่รับมาต้องเป็นตัวเลข', input: 'recv' };
-        if (rd(r) < rd(t)) return { msg: 'เงินที่รับมายังไม่พอ ขาดอีก ' + fmt(t - r), input: 'recv' };
-      }
-      return null;
-    }
-    $('done').addEventListener('click', async () => {
-      const c = checkBill();
-      if (c) {
-        if (c.fix) { closeSheet(); toast(c.msg); openQty(c.fix); return; }
-        showErr('berr', c.msg, c.input);
-        if (c.input) $(c.input).focus();
-        return;
-      }
-      const t = total();
-      const label = fmt(t) + (payMode === 'scan' ? ' (แสกนจ่าย)' : '');
-      const id = queueBill();
-      stats.total = rd(stats.total + t); stats.bills += 1;
-      save('pos-stats', stats);
-      resetBill(); closeSheet(); update();
-      toast('บันทึกบิล ' + label + ' แล้ว กำลังส่งขึ้นระบบ...', 20000);
-      const st = await billStatus(id);
-      if (st === 'ok') toast('ส่งบิล ' + label + ' ขึ้นระบบแล้ว ✓', 2500, 'ok');
-      else if (st === 'failed') toast('ส่งบิล ' + label + ' ไม่ผ่าน (แตะแถบด้านบนดูรายละเอียด)', 5000, 'bad');
-      else if (st === 'login') toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว แต่ยังไม่ได้ล็อกอิน รอส่ง', 5000, 'bad');
-      else toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว ยังส่งไม่ได้ จะส่งให้อัตโนมัติเมื่อมีเน็ต', 5000, 'bad');
-    });
-    async function billStatus(id) {
-      const t0 = Date.now();
-      while (Date.now() - t0 < 8000) {
-        if (!listOf('pos-queue').some(b => b.id === id)) return listOf('pos-failed').some(f => f.bill && f.bill.id === id) ? 'failed' : 'ok';
-        if (window.cloud && !window.cloud.user) return 'login';
-        await new Promise(r => setTimeout(r, 300));
-      }
-      return 'pending';
-    }
+$('menu').addEventListener('click', e => {
+  const a = e.target.closest('[data-add]'), s = e.target.closest('[data-sub]');
+  if (a) openQty(a.dataset.add);
+  else if (s) change(s.dataset.sub, -1);
+});
+$('rows').addEventListener('click', e => {
+  const i = e.target.closest('[data-inc]'), d = e.target.closest('[data-dec]');
+  if (i) change(i.dataset.inc, 1);
+  else if (d) change(d.dataset.dec, -1);
+});
+$('rows').addEventListener('change', e => {
+  const id = e.target.dataset.q;
+  if (!id) return;
+  const raw = e.target.value, v = num(raw);
+  if (String(raw).trim() === '' || !isFinite(v) || v < 0) { renderRows(); showErr('berr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป'); return; }
+  if (v > MAXQ) cart[id] = MAXQ; else if (v === 0) delete cart[id]; else cart[id] = rd(v);
+  update();
+  if (v > MAXQ) showErr('berr', 'จำนวนสูงสุด ' + th(MAXQ));
+});
+$('quick').innerHTML = ['พอดี', 20, 50, 100, 500, 1000, 'ล้าง'].map(v => '<button data-cash="' + v + '"' + (v === 'ล้าง' ? ' style="grid-column:1/-1;height:40px"' : '') + '>' + (v === 'พอดี' || v === 'ล้าง' ? v : '฿' + v) + '</button>').join('');
+$('quick').addEventListener('click', e => {
+  const b = e.target.closest('[data-cash]');
+  if (!b) return;
+  const cv = b.dataset.cash;
+  if (cv === 'พอดี') $('recv').value = rd(total());
+  else if (cv === 'ล้าง') $('recv').value = '';
+  else $('recv').value = rd((num($('recv').value) || 0) + Number(cv));   // add to what is already entered
+  calcChange();
+});
+$('recv').addEventListener('input', calcChange);
+let payMode = 'cash';
+function setPay(m) {
+  payMode = m; showErr('berr', '', 'recv');
+  $('seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.pay === m));
+  $('cashBox').style.display = m === 'cash' ? 'block' : 'none';
+  $('scanBox').style.display = m === 'scan' ? 'block' : 'none';
+  $('scanAmt').textContent = fmt(total());
+}
+$('seg').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if (b) setPay(b.dataset.pay); });
+$('pay').addEventListener('click', openSheet);
+$('close').addEventListener('click', closeSheet);
+$('ov').addEventListener('click', e => { if (e.target === $('ov')) closeSheet(); });
+let clrT = null;
+$('clr').addEventListener('click', () => {
+  if (!Object.keys(cart).length) { toast('ยังไม่มีรายการในบิล'); return; }
+  if (!clrT) { $('clr').textContent = 'ยืนยัน'; clrT = setTimeout(() => { $('clr').textContent = 'ล้าง'; clrT = null; }, 3000); return; }
+  clearTimeout(clrT); clrT = null; $('clr').textContent = 'ล้าง';
+  resetBill(); update();
+});
+function checkBill() {
+  const lines = ITEMS.filter(i => cart[i.id]);
+  if (!lines.length) return {msg: 'ยังไม่มีรายการในบิล'};
+  const np = lines.find(i => !(i.p > 0));
+  if (np) return {msg: np.n + ' ยังไม่ได้ตั้งราคา', fix: np.id};
+  const t = total();
+  if (payMode === 'cash') {
+    const raw = $('recv').value, r = num(raw);
+    if (String(raw).trim() === '') return {msg: 'ยังไม่ได้กรอกเงินที่รับมา', input: 'recv'};
+    if (!isFinite(r) || r < 0) return {msg: 'เงินที่รับมาต้องเป็นตัวเลข', input: 'recv'};
+    if (rd(r) < rd(t)) return {msg: 'เงินที่รับมายังไม่พอ ขาดอีก ' + fmt(t - r), input: 'recv'};
+  }
+  return null;
+}
+$('done').addEventListener('click', async () => {
+  const c = checkBill();
+  if (c) {
+    if (c.fix) { closeSheet(); toast(c.msg); openQty(c.fix); return; }
+    showErr('berr', c.msg, c.input);
+    if (c.input) $(c.input).focus();
+    return;
+  }
+  const t = total();
+  const label = fmt(t) + (payMode === 'scan' ? ' (แสกนจ่าย)' : '');
+  const id = queueBill();
+  stats.total = rd(stats.total + t); stats.bills += 1;
+  save('pos-stats', stats);
+  resetBill(); closeSheet(); update();
+  toast('บันทึกบิล ' + label + ' แล้ว กำลังส่งขึ้นระบบ...', 20000);
+  const st = await billStatus(id);
+  if (st === 'ok') toast('ส่งบิล ' + label + ' ขึ้นระบบแล้ว ✓', 2500, 'ok');
+  else if (st === 'failed') toast('ส่งบิล ' + label + ' ไม่ผ่าน (แตะแถบด้านบนดูรายละเอียด)', 5000, 'bad');
+  else if (st === 'login') toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว แต่ยังไม่ได้ล็อกอิน รอส่ง', 5000, 'bad');
+  else toast('บันทึกบิล ' + label + ' ในเครื่องแล้ว ยังส่งไม่ได้ จะส่งให้อัตโนมัติเมื่อมีเน็ต', 5000, 'bad');
+});
+async function billStatus(id) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < 8000) {
+    if (!listOf('pos-queue').some(b => b.id === id)) return listOf('pos-failed').some(f => f.bill && f.bill.id === id) ? 'failed' : 'ok';
+    if (window.cloud && !window.cloud.user) return 'login';
+    await new Promise(r => setTimeout(r, 300));
+  }
+  return 'pending';
+}
 
-    /* ---- quantity popup ---- */
-    let qid = null;
-    const stepOf = i => (i && i.u === 'ขีด') ? 0.5 : 1;
-    function resetBill() { cart = {}; custom = {}; buildItems(); }
-    function setQ(id, q) { q = Math.max(0, rd(q)); if (q) cart[id] = q; else delete cart[id]; update(); }
-    function adj(d) {
-      const n = rd((cart[qid] || 0) + d);
-      setQ(qid, Math.min(n, MAXQ)); renderQty();
-      if (n > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
-    }
-    function renderQty() {
-      const i = byId(qid);
-      if (!i) return;
-      const q = cart[qid] || 0;
-      $('qn').textContent = i.n;
-      $('qp').textContent = (i.open && !i.p) ? 'ยังไม่ตั้งราคา' : '฿' + i.p + (i.u ? ' / ' + i.u : '');
-      $('qpr').style.display = i.open ? 'block' : 'none';
-      if (i.open && document.activeElement !== $('qpi')) $('qpi').value = i.p || '';
-      $('qi').value = rd(q);
-      $('qt').textContent = fmt(i.p * q);
-      showErr('qerr', (i.open && !i.p && q > 0) ? 'ยังไม่ได้ตั้งราคา ใส่ราคาก่อนคิดเงิน' : '', 'qpi');
-      $('qi').classList.remove('bad');
-      $('qquick').innerHTML = (i.u === 'ขีด' ? [0.5, 1, 2, 4, 8] : [1, 2, 4, 8, 10]).map(s => '<button data-s="' + s + '">+' + s + '</button>').join('');
-    }
-    function openQty(id) { qid = id; $('qov').classList.add('open'); renderQty(); }
-    function closeQty() { $('qov').classList.remove('open'); qid = null; update(); }
-    $('qm').addEventListener('click', () => adj(-stepOf(byId(qid))));
-    $('qpl').addEventListener('click', () => adj(stepOf(byId(qid))));
-    $('qquick').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) adj(parseFloat(b.dataset.s)); });
-    $('qi').addEventListener('focus', e => e.target.select());
-    $('qi').addEventListener('change', () => {
-      const raw = $('qi').value, v = num(raw);
-      if (String(raw).trim() === '') { renderQty(); showErr('qerr', 'ยังไม่ได้กรอกจำนวน (ใส่ 0 ถ้าต้องการเอาออก)', 'qi'); return; }
-      if (!isFinite(v) || v < 0) { renderQty(); showErr('qerr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป', 'qi'); return; }
-      setQ(qid, Math.min(v, MAXQ)); renderQty();
-      if (v > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
-    });
-    $('qpi').addEventListener('input', () => {
-      const raw = $('qpi').value, v = num(raw);
-      if (String(raw).trim() !== '' && (!isFinite(v) || v < 0 || v > MAXP)) { showErr('qerr', 'ราคาต้องเป็นตัวเลข 0 ถึง ' + th(MAXP), 'qpi'); return; }
-      prices[qid] = isFinite(v) ? rd(v) : 0; save('pos-prices', prices); update(); renderQty();
-    });
-    $('qzero').addEventListener('click', () => { setQ(qid, 0); renderQty(); });
-    $('qclose').addEventListener('click', closeQty);
-    $('qov').addEventListener('click', e => { if (e.target === $('qov')) closeQty(); });
+/* ---- quantity popup ---- */
+let qid = null;
+const stepOf = i => (i && i.u === 'ขีด') ? 0.5 : 1;
+function resetBill() { cart = {}; custom = {}; buildItems(); }
+function setQ(id, q) { q = Math.max(0, rd(q)); if (q) cart[id] = q; else delete cart[id]; update(); }
+function adj(d) {
+  const n = rd((cart[qid] || 0) + d);
+  setQ(qid, Math.min(n, MAXQ)); renderQty();
+  if (n > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
+}
+function renderQty() {
+  const i = byId(qid);
+  if (!i) return;
+  const q = cart[qid] || 0;
+  $('qn').textContent = i.n;
+  $('qp').textContent = (i.open && !i.p) ? 'ยังไม่ตั้งราคา' : '฿' + i.p + (i.u ? ' / ' + i.u : '');
+  $('qpr').style.display = i.open ? 'block' : 'none';
+  if (i.open && document.activeElement !== $('qpi')) $('qpi').value = i.p || '';
+  $('qi').value = rd(q);
+  $('qt').textContent = fmt(i.p * q);
+  showErr('qerr', (i.open && !i.p && q > 0) ? 'ยังไม่ได้ตั้งราคา ใส่ราคาก่อนคิดเงิน' : '', 'qpi');
+  $('qi').classList.remove('bad');
+  $('qquick').innerHTML = (i.u === 'ขีด' ? [0.5, 1, 2, 4, 8] : [1, 2, 4, 8, 10]).map(s => '<button data-s="' + s + '">+' + s + '</button>').join('');
+}
+function openQty(id) { qid = id; $('qov').classList.add('open'); renderQty(); }
+function closeQty() { $('qov').classList.remove('open'); qid = null; update(); }
+$('qm').addEventListener('click', () => adj(-stepOf(byId(qid))));
+$('qpl').addEventListener('click', () => adj(stepOf(byId(qid))));
+$('qquick').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) adj(parseFloat(b.dataset.s)); });
+$('qi').addEventListener('focus', e => e.target.select());
+$('qi').addEventListener('change', () => {
+  const raw = $('qi').value, v = num(raw);
+  if (String(raw).trim() === '') { renderQty(); showErr('qerr', 'ยังไม่ได้กรอกจำนวน (ใส่ 0 ถ้าต้องการเอาออก)', 'qi'); return; }
+  if (!isFinite(v) || v < 0) { renderQty(); showErr('qerr', 'จำนวนต้องเป็นตัวเลขตั้งแต่ 0 ขึ้นไป', 'qi'); return; }
+  setQ(qid, Math.min(v, MAXQ)); renderQty();
+  if (v > MAXQ) showErr('qerr', 'จำนวนสูงสุด ' + th(MAXQ), 'qi');
+});
+$('qpi').addEventListener('input', () => {
+  const raw = $('qpi').value, v = num(raw);
+  if (String(raw).trim() !== '' && (!isFinite(v) || v < 0 || v > MAXP)) { showErr('qerr', 'ราคาต้องเป็นตัวเลข 0 ถึง ' + th(MAXP), 'qpi'); return; }
+  prices[qid] = isFinite(v) ? rd(v) : 0; save('pos-prices', prices); update(); renderQty();
+});
+$('qzero').addEventListener('click', () => { setQ(qid, 0); renderQty(); });
+$('qclose').addEventListener('click', closeQty);
+$('qov').addEventListener('click', e => { if (e.target === $('qov')) closeQty(); });
 
-    /* ---- custom plate / takeaway ("อื่นๆ") ---- */
-    let cc = null;
-    function renderCpal() {
-      $('cpal').innerHTML = PRESETS.filter(p => CPICK.indexOf(p[0]) >= 0).map(p => '<button class="cb' + (p[1] === cc ? ' sel' : '') + '" data-c="' + p[1] + '" style="--c:' + p[1] + '">' + (p[0] === 'กลับบ้าน' ? p[0] : 'สี' + p[0]) + '</button>').join('');
-    }
-    function openCust() { $('cprice').value = ''; cc = null; showErr('cerr', '', 'cprice'); renderCpal(); $('cov').classList.add('open'); }
-    $('menu').addEventListener('click', e => { if (e.target.closest('[data-cust]')) openCust(); });
-    $('cpal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cc = b.dataset.c; showErr('cerr', '', 'cprice'); renderCpal(); } });
-    $('cpal').addEventListener('input', e => {
-      if (e.target.id === 'cpick') { cc = e.target.value; $('cpal').querySelectorAll('button').forEach(b => b.classList.remove('sel')); }
-    });
-    $('cclose').addEventListener('click', () => $('cov').classList.remove('open'));
-    $('cov').addEventListener('click', e => { if (e.target === $('cov')) $('cov').classList.remove('open'); });
-    $('cprq').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (b) addCustom(parseFloat(b.dataset.pr)); });
-    $('cadd').addEventListener('click', () => addCustom(num($('cprice').value)));
-    $('cprice').addEventListener('input', () => showErr('cerr', '', 'cprice'));
-    function addCustom(p) {
-      if (!cc) { showErr('cerr', 'ยังไม่ได้เลือก กดเลือกสีฟ้า ชมพู น้ำตาล หรือกลับบ้านก่อน'); return; }
-      if (!isFinite(p)) { showErr('cerr', 'ยังไม่ได้กรอกราคา หรือราคาไม่ใช่ตัวเลข', 'cprice'); return; }
-      if (p <= 0 || p > MAXP) { showErr('cerr', 'ราคาต้องมากกว่า 0 และไม่เกิน ' + th(MAXP) + ' บาท', 'cprice'); return; }
-      const pr = PRESETS.find(x => x[1] === cc);
-      const id = 'x' + cc.slice(1) + '_' + rd(p);
-      custom[id] = { id: id, g: 0, n: pr ? (pr[0] === 'กลับบ้าน' ? pr[0] : 'สี' + pr[0]) : 'สีอื่น', p: rd(p), c: cc };
-      cart[id] = rd((cart[id] || 0) + 1);
-      $('cov').classList.remove('open');
-      update();
-      toast('เพิ่ม ' + custom[id].n + ' ' + fmt(custom[id].p) + ' แล้ว');
-    }
+/* ---- custom plate / takeaway ("อื่นๆ") ---- */
+let cc = null;
+function renderCpal() {
+  $('cpal').innerHTML = PRESETS.filter(p => CPICK.indexOf(p[0]) >= 0).map(p => '<button class="cb' + (p[1] === cc ? ' sel' : '') + '" data-c="' + p[1] + '" style="--c:' + p[1] + '">' + (p[0] === 'กลับบ้าน' ? p[0] : 'สี' + p[0]) + '</button>').join('');
+}
+function openCust() { $('cprice').value = ''; cc = null; showErr('cerr', '', 'cprice'); renderCpal(); $('cov').classList.add('open'); }
+$('menu').addEventListener('click', e => { if (e.target.closest('[data-cust]')) openCust(); });
+$('cpal').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { cc = b.dataset.c; showErr('cerr', '', 'cprice'); renderCpal(); } });
+$('cpal').addEventListener('input', e => {
+  if (e.target.id === 'cpick') { cc = e.target.value; $('cpal').querySelectorAll('button').forEach(b => b.classList.remove('sel')); }
+});
+$('cclose').addEventListener('click', () => $('cov').classList.remove('open'));
+$('cov').addEventListener('click', e => { if (e.target === $('cov')) $('cov').classList.remove('open'); });
+$('cprq').addEventListener('click', e => { const b = e.target.closest('[data-pr]'); if (b) addCustom(parseFloat(b.dataset.pr)); });
+$('cadd').addEventListener('click', () => addCustom(num($('cprice').value)));
+$('cprice').addEventListener('input', () => showErr('cerr', '', 'cprice'));
+function addCustom(p) {
+  if (!cc) { showErr('cerr', 'ยังไม่ได้เลือก กดเลือกสีฟ้า ชมพู น้ำตาล หรือกลับบ้านก่อน'); return; }
+  if (!isFinite(p)) { showErr('cerr', 'ยังไม่ได้กรอกราคา หรือราคาไม่ใช่ตัวเลข', 'cprice'); return; }
+  if (p <= 0 || p > MAXP) { showErr('cerr', 'ราคาต้องมากกว่า 0 และไม่เกิน ' + th(MAXP) + ' บาท', 'cprice'); return; }
+  const pr = PRESETS.find(x => x[1] === cc);
+  const id = 'x' + cc.slice(1) + '_' + rd(p);
+  custom[id] = {id: id, g: 0, n: pr ? (pr[0] === 'กลับบ้าน' ? pr[0] : 'สี' + pr[0]) : 'สีอื่น', p: rd(p), c: cc};
+  cart[id] = rd((cart[id] || 0) + 1);
+  $('cov').classList.remove('open');
+  update();
+  toast('เพิ่ม ' + custom[id].n + ' ' + fmt(custom[id].p) + ' แล้ว');
+}
 
-    Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
-    /* ---- send bills to Firebase (queue lives in the phone until Firebase confirms) ---- */
-    const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
-    function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 10); }
-    function queueBill() {
-      const items = ITEMS.filter(i => cart[i.id]).map(i => ({ name: i.n, price: i.p, qty: cart[i.id] }));
-      const o = {
-        id: newId(), at: new Date().toISOString(), pay: payMode, items: items,
-        total: rd(items.reduce((a, i) => a + i.price * i.qty, 0))
-      };
-      if (payMode === 'cash') o.received = num($('recv').value);
-      const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
-      flush();
-      return o.id;
-    }
-    let sending = false, sendSince = 0;
-    async function flush() {
-      if (sending) return;
-      sending = true;
-      let sent = 0;
-      try {
-        let q;
-        while ((q = listOf('pos-queue')).length) {
-          if (!window.cloud || !window.cloud.user) break;            // Firebase not loaded yet, or not signed in
-          const bill = q[0];
-          sendSince = Date.now();
-          try { await window.cloud.write(bill); sent++; }
-          catch (e) {
-            if (e && (e.code === 'permission-denied' || e.code === 'invalid-argument')) {
-              const f = listOf('pos-failed'); f.push({ bill: bill, error: e.code, message: String(e.message || '') }); save('pos-failed', f);   // rejected for good: keep a copy
-            } else break;                                            // temporary problem: try again later
-          }
-          save('pos-queue', listOf('pos-queue').filter(b => b.id !== bill.id));
-        }
-      } finally { sending = false; sendSince = 0; renderBar(); if (sent) refreshToday(); }
-    }
-    /* today's total + bill count come from Firebase */
-    let rtSeq = 0;
-    async function refreshToday() {
-      if (!window.cloud || !window.cloud.user) return;
-      const my = ++rtSeq, day = bkk(new Date());
-      try {
-        const bills = await window.cloud.range(day, day);
-        if (my !== rtSeq) return;
-        remote = { day: day, total: rd(bills.reduce((s, b) => s + (Number(b.total) || 0), 0)), bills: bills.length };
-        renderBar();
-      } catch (e) { /* keep showing the last known numbers */ }
-    }
-    window.addEventListener('online', () => { flush(); refreshToday(); });
-    setInterval(() => { flush(); refreshToday(); }, 60000);
-
-    /* ---- login ---- */
-    function showLogin() { showErr('lerr', ''); $('lov').classList.add('open'); }
-    function hideLogin() { $('lov').classList.remove('open'); }
-    window.addEventListener('cloud-auth', () => {
-      if (window.cloud && window.cloud.user) { hideLogin(); flush(); refreshToday(); } else if (window.cloud) showLogin();
-      renderBar();
-    });
-    $('today').addEventListener('click', showStatus);
-    $('lclose').addEventListener('click', hideLogin);
-    async function doLogin() {
-      const email = $('lemail').value.trim(), pw = $('lpw').value;
-      if (!email || !pw) { showErr('lerr', 'ยังไม่ได้กรอกอีเมลหรือรหัสผ่าน'); return; }
-      if (!window.cloud) { showErr('lerr', 'ยังเชื่อมต่อระบบไม่ได้ ลองรีเฟรชหน้านี้'); return; }
-      $('lgo').disabled = true;
-      try { await window.cloud.login(email, pw); $('lpw').value = ''; }
+Object.keys(cart).forEach(k => { if (!byId(k) || !(cart[k] > 0) || cart[k] > MAXQ) delete cart[k]; });
+/* ---- send bills to Firebase (queue lives in the phone until Firebase confirms) ---- */
+const listOf = k => { const v = load(k, []); return Array.isArray(v) ? v : []; };
+function newId() { return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'b' + Date.now() + Math.random().toString(36).slice(2, 10); }
+function queueBill() {
+  const items = ITEMS.filter(i => cart[i.id]).map(i => ({name: i.n, price: i.p, qty: cart[i.id]}));
+  const o = {id: newId(), at: new Date().toISOString(), pay: payMode, items: items,
+    total: rd(items.reduce((a, i) => a + i.price * i.qty, 0))};
+  if (payMode === 'cash') o.received = num($('recv').value);
+  const q = listOf('pos-queue'); q.push(o); save('pos-queue', q);
+  flush();
+  return o.id;
+}
+let sending = false, sendSince = 0;
+async function flush() {
+  if (sending) return;
+  sending = true;
+  let sent = 0;
+  try {
+    let q;
+    while ((q = listOf('pos-queue')).length) {
+      if (!window.cloud || !window.cloud.user) break;            // Firebase not loaded yet, or not signed in
+      const bill = q[0];
+      sendSince = Date.now();
+      try { await window.cloud.write(bill); sent++; }
       catch (e) {
-        const m = {
-          'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/invalid-email': 'อีเมลไม่ถูกต้อง',
-          'auth/network-request-failed': 'ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่'
-        };
-        showErr('lerr', m[e && e.code] || 'เข้าสู่ระบบไม่สำเร็จ (' + ((e && e.code) || 'unknown') + ')');
+        if (e && (e.code === 'permission-denied' || e.code === 'invalid-argument')) {
+          const f = listOf('pos-failed'); f.push({bill: bill, error: e.code, message: String(e.message || '')}); save('pos-failed', f);   // rejected for good: keep a copy
+        } else break;                                            // temporary problem: try again later
       }
-      $('lgo').disabled = false;
+      save('pos-queue', listOf('pos-queue').filter(b => b.id !== bill.id));
     }
-    $('lgo').addEventListener('click', doLogin);
-    $('lpw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  } finally { sending = false; sendSince = 0; renderBar(); if (sent) refreshToday(); }
+}
+/* today's total + bill count come from Firebase */
+let rtSeq = 0;
+async function refreshToday() {
+  if (!window.cloud || !window.cloud.user) return;
+  const my = ++rtSeq, day = bkk(new Date());
+  try {
+    const bills = await window.cloud.range(day, day);
+    if (my !== rtSeq) return;
+    remote = {day: day, total: rd(bills.reduce((s, b) => s + (Number(b.total) || 0), 0)), bills: bills.length};
+    renderBar();
+  } catch (e) { /* keep showing the last known numbers */ }
+}
+window.addEventListener('online', () => { flush(); refreshToday(); });
+setInterval(() => { flush(); refreshToday(); }, 60000);
 
-    /* ---- status screen: tap the line at the top right ---- */
-    function showStatus() {
-      const q = listOf('pos-queue'), f = listOf('pos-failed'), last = f.length ? f[f.length - 1] : null;
-      const wait = sendSince ? ' (ค้างมา ' + Math.round((Date.now() - sendSince) / 1000) + ' วินาที)' : '';
-      $('sbody').textContent = [
-        'Firebase: ' + (window.cloudError ? 'โหลดไม่สำเร็จ - ' + window.cloudError : window.cloud ? 'โหลดแล้ว' : 'กำลังโหลด...'),
-        'ล็อกอิน: ' + (window.cloud && window.cloud.user ? window.cloud.user.email : 'ยังไม่ได้ล็อกอิน'),
-        'รอส่ง: ' + q.length + ' บิล' + wait,
-        'ส่งไม่ผ่าน: ' + f.length + ' บิล' + (last ? '\nล่าสุด: ' + last.error + (last.message ? ' - ' + last.message : '') : '')
-      ].join('\n');
-      $('sov').classList.add('open');
-    }
-    $('sclose').addEventListener('click', () => $('sov').classList.remove('open'));
-    $('slogin').addEventListener('click', () => { $('sov').classList.remove('open'); showLogin(); });
-    $('sretry').addEventListener('click', () => {
-      const back = listOf('pos-failed').map(x => x.bill);
-      save('pos-queue', listOf('pos-queue').concat(back)); save('pos-failed', []);
-      flush(); renderBar(); setTimeout(showStatus, 600);
-    });
+/* ---- login ---- */
+function showLogin() { showErr('lerr', ''); $('lov').classList.add('open'); }
+function hideLogin() { $('lov').classList.remove('open'); }
+window.addEventListener('cloud-auth', () => {
+  if (window.cloud && window.cloud.user) { hideLogin(); flush(); refreshToday(); } else if (window.cloud) showLogin();
+  renderBar();
+});
+$('today').addEventListener('click', showStatus);
+$('lclose').addEventListener('click', hideLogin);
+async function doLogin() {
+  const email = $('lemail').value.trim(), pw = $('lpw').value;
+  if (!email || !pw) { showErr('lerr', 'ยังไม่ได้กรอกอีเมลหรือรหัสผ่าน'); return; }
+  if (!window.cloud) { showErr('lerr', 'ยังเชื่อมต่อระบบไม่ได้ ลองรีเฟรชหน้านี้'); return; }
+  $('lgo').disabled = true;
+  try { await window.cloud.login(email, pw); $('lpw').value = ''; }
+  catch (e) {
+    const m = {'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง', 'auth/invalid-email': 'อีเมลไม่ถูกต้อง',
+      'auth/network-request-failed': 'ต่อเน็ตไม่ได้ ลองใหม่อีกครั้ง', 'auth/too-many-requests': 'ลองผิดหลายครั้ง รอสักครู่แล้วลองใหม่'};
+    showErr('lerr', m[e && e.code] || 'เข้าสู่ระบบไม่สำเร็จ (' + ((e && e.code) || 'unknown') + ')');
+  }
+  $('lgo').disabled = false;
+}
+$('lgo').addEventListener('click', doLogin);
+$('lpw').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
 
-    /* ---- sales summary (reads the saved bills from Firebase) ---- */
-    const bkk = d => d.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' });
-    const addDays = (day, n) => bkk(new Date(Date.parse(day + 'T12:00:00+07:00') + n * 86400000));
-    const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    function rangeFor(k) {
-      const t = bkk(new Date());
-      if (k === 'yest') return [addDays(t, -1), addDays(t, -1)];
-      if (k === '7') return [addDays(t, -6), t];
-      if (k === 'month') return [t.slice(0, 8) + '01', t];
-      return [t, t];
-    }
-    function renderReport(bills, from, to) {
-      let total = 0, cash = 0, scan = 0;
-      const items = {}, days = {};
-      bills.forEach(b => {
-        total += b.total; if (b.pay === 'cash') cash += b.total; else scan += b.total;
-        const dd = days[b.day] || (days[b.day] = { n: 0, t: 0 }); dd.n++; dd.t += b.total;
-        (b.items || []).forEach(i => { const it = items[i.name] || (items[i.name] = { qty: 0, amt: 0 }); it.qty += i.qty; it.amt += i.price * i.qty; });
-      });
-      const pend = listOf('pos-queue').length;
-      $('rinfo').textContent = (from === to ? 'วันที่ ' + from : 'ตั้งแต่ ' + from + ' ถึง ' + to) + (pend ? ' · ยังมี ' + pend + ' บิลรอส่ง (ยังไม่รวมในสรุป)' : '');
-      if (!bills.length) { $('rbody').innerHTML = '<p style="margin-top:16px">ไม่มีบิลในช่วงนี้</p>'; return; }
-      const rows = (o, f) => Object.keys(o).sort((a, c) => f(o[c]) - f(o[a])).map(k => [k, o[k]]);
-      let h = '<div class="sg"><div><small>จำนวนบิล</small><b>' + bills.length + '</b></div><div><small>ยอดรวม</small><b>' + fmt(total) +
-        '</b></div><div><small>เงินสด</small><b>' + fmt(cash) + '</b></div><div><small>แสกนจ่าย</small><b>' + fmt(scan) + '</b></div></div>';
-      if (Object.keys(days).length > 1) {
-        h += '<div class="rh">แยกรายวัน</div><table class="tb">' + Object.keys(days).sort().reverse().map(k =>
-          '<tr><td>' + k + '</td><td>' + days[k].n + ' บิล</td><td>' + fmt(days[k].t) + '</td></tr>').join('') + '</table>';
-      }
-      h += '<div class="rh">สินค้าที่ขาย</div><table class="tb">' + rows(items, x => x.amt).map(r =>
-        '<tr><td>' + esc(r[0]) + '</td><td>' + rd(r[1].qty) + '</td><td>' + fmt(r[1].amt) + '</td></tr>').join('') + '</table>';
-      $('rbody').innerHTML = h;
-    }
-    let rseq = 0;
-    async function loadReport(from, to) {
-      if (window.cloudError) { $('rinfo').textContent = 'เชื่อม Firebase ไม่ได้: ' + window.cloudError; $('rbody').textContent = ''; return; }
-      if (!window.cloud) { $('rinfo').textContent = 'กำลังเชื่อม Firebase... ลองใหม่อีกครั้งในอีกสักครู่'; $('rbody').textContent = ''; return; }
-      if (!window.cloud.user) { $('rov').classList.remove('open'); showLogin(); toast('ต้องล็อกอินก่อนถึงจะดูสรุปได้'); return; }
-      const my = ++rseq;
-      $('rinfo').textContent = 'กำลังโหลด...'; $('rbody').textContent = '';
-      try {
-        const bills = await Promise.race([window.cloud.range(from, to), new Promise((_, no) => setTimeout(() => no({ code: 'timeout' }), 15000))]);
-        if (my === rseq) renderReport(bills, from, to);
-      } catch (e) {
-        if (my === rseq) $('rinfo').textContent = 'ดึงข้อมูลไม่ได้ (' + ((e && e.code) || (e && e.message) || e) + ') ต้องต่อเน็ตถึงจะดูสรุปได้';
-      }
-    }
-    function pickRange(k) {
-      $('rchips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === k));
-      const r = rangeFor(k);
-      $('rdate').value = r[0] === r[1] ? r[0] : '';
-      loadReport(r[0], r[1]);
-    }
-    $('sumBtn').addEventListener('click', () => { $('rov').classList.add('open'); pickRange('today'); });
-    $('rchips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRange(b.dataset.r); });
-    $('rdate').addEventListener('change', () => {
-      const v = $('rdate').value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
-      $('rchips').querySelectorAll('button').forEach(b => b.classList.remove('on'));
-      loadReport(v, v);
-    });
-    $('rclose').addEventListener('click', () => $('rov').classList.remove('open'));
+/* ---- status screen: tap the line at the top right ---- */
+function showStatus() {
+  const q = listOf('pos-queue'), f = listOf('pos-failed'), last = f.length ? f[f.length - 1] : null;
+  const wait = sendSince ? ' (ค้างมา ' + Math.round((Date.now() - sendSince) / 1000) + ' วินาที)' : '';
+  $('sbody').textContent = [
+    'Firebase: ' + (window.cloudError ? 'โหลดไม่สำเร็จ - ' + window.cloudError : window.cloud ? 'โหลดแล้ว' : 'กำลังโหลด...'),
+    'ล็อกอิน: ' + (window.cloud && window.cloud.user ? window.cloud.user.email : 'ยังไม่ได้ล็อกอิน'),
+    'รอส่ง: ' + q.length + ' บิล' + wait,
+    'ส่งไม่ผ่าน: ' + f.length + ' บิล' + (last ? '\nล่าสุด: ' + last.error + (last.message ? ' - ' + last.message : '') : '')
+  ].join('\n');
+  $('sov').classList.add('open');
+}
+$('sclose').addEventListener('click', () => $('sov').classList.remove('open'));
+$('slogin').addEventListener('click', () => { $('sov').classList.remove('open'); showLogin(); });
+$('sretry').addEventListener('click', () => {
+  const back = listOf('pos-failed').map(x => x.bill);
+  save('pos-queue', listOf('pos-queue').concat(back)); save('pos-failed', []);
+  flush(); renderBar(); setTimeout(showStatus, 600);
+});
 
-    update();
-    flush();
-  </script>
-  <script type="module">
-    const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
+/* ---- sales summary (reads the saved bills from Firebase) ---- */
+const bkk = d => d.toLocaleDateString('sv-SE', {timeZone: 'Asia/Bangkok'});
+const addDays = (day, n) => bkk(new Date(Date.parse(day + 'T12:00:00+07:00') + n * 86400000));
+const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+function rangeFor(k) {
+  const t = bkk(new Date());
+  if (k === 'yest') return [addDays(t, -1), addDays(t, -1)];
+  if (k === '7') return [addDays(t, -6), t];
+  if (k === 'month') return [t.slice(0, 8) + '01', t];
+  return [t, t];
+}
+/* ---- charts for the sales summary (plain HTML/CSS, no libraries) ---- */
+const short = v => v >= 1000 ? (Math.round(v / 100) / 10) + 'k' : String(Math.round(v));
+function chartPay(cash, scan, tot) {
+  if (!(tot > 0)) return '';
+  const pc = Math.round(cash / tot * 100), ps = 100 - pc;
+  return '<div class="rh">สัดส่วนการจ่ายเงิน</div><div class="stack"><i style="width:' + pc + '%;background:var(--ok)"></i><i style="width:' + ps + '%;background:#2f9be0"></i></div>' +
+    '<div class="lg"><span><s style="background:var(--ok)"></s>เงินสด ' + pc + '% · ' + fmt(cash) + '</span><span><s style="background:#2f9be0"></s>แสกนจ่าย ' + ps + '% · ' + fmt(scan) + '</span></div>';
+}
+function cols(list) {
+  const mx = Math.max.apply(null, list.map(x => x[1])) || 1;
+  return '<div class="cols">' + list.map(x => '<div class="col"><div class="bw"><div class="bb" style="height:' + (x[1] ? Math.max(3, x[1] / mx * 100) : 0) + '%">' + (x[1] ? '<em>' + short(x[1]) + '</em>' : '') + '</div></div><small>' + x[0] + '</small></div>').join('') + '</div>';
+}
+function chartDays(days, from, to) {
+  const list = [];
+  for (let d = from, n = 0; d <= to && n < 400; d = addDays(d, 1), n++) list.push([d.slice(8), days[d] ? days[d].t : 0]);
+  return list.length > 1 ? '<div class="rh">ยอดขายรายวัน</div>' + cols(list) : '';
+}
+function chartHours(bills) {
+  const hrs = {};
+  bills.forEach(b => {
     try {
-      const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp, collection, query, where, getDocs }] =
-        await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+      const d = b.at && b.at.toDate ? b.at.toDate() : new Date(b.at);
+      const hr = parseInt(d.toLocaleTimeString('en-GB', {timeZone: 'Asia/Bangkok', hour: '2-digit', hour12: false}), 10) % 24;
+      if (isFinite(hr)) hrs[hr] = (hrs[hr] || 0) + b.total;
+    } catch (e) {}
+  });
+  const ks = Object.keys(hrs).map(Number);
+  if (!ks.length) return '';
+  const list = [];
+  for (let h = Math.min.apply(null, ks); h <= Math.max.apply(null, ks); h++) list.push([h, hrs[h] || 0]);
+  return '<div class="rh">ยอดขายรายชั่วโมง</div>' + cols(list);
+}
+function chartItems(items) {
+  const r = Object.keys(items).map(k => [k, items[k].amt]).sort((a, b) => b[1] - a[1]).slice(0, 8);
+  if (!r.length || !(r[0][1] > 0)) return '';
+  const mx = r[0][1];
+  return '<div class="rh">สินค้าขายดี (ตามยอดเงิน)</div>' + r.map(x => '<div class="hb"><span>' + esc(x[0]) + '</span><div><i style="width:' + Math.max(2, x[1] / mx * 100) + '%"></i></div><b>' + fmt(x[1]) + '</b></div>').join('');
+}
+let rmode = 'table', lastRep = null;
+function renderReport(bills, from, to) {
+  lastRep = [bills, from, to];
+  let total = 0, cash = 0, scan = 0;
+  const items = {}, days = {};
+  bills.forEach(b => {
+    total += b.total; if (b.pay === 'cash') cash += b.total; else scan += b.total;
+    const dd = days[b.day] || (days[b.day] = {n: 0, t: 0}); dd.n++; dd.t += b.total;
+    (b.items || []).forEach(i => { const it = items[i.name] || (items[i.name] = {qty: 0, amt: 0}); it.qty += i.qty; it.amt += i.price * i.qty; });
+  });
+  const pend = listOf('pos-queue').length;
+  $('rinfo').textContent = (from === to ? 'วันที่ ' + from : 'ตั้งแต่ ' + from + ' ถึง ' + to) + (pend ? ' · ยังมี ' + pend + ' บิลรอส่ง (ยังไม่รวมในสรุป)' : '');
+  if (!bills.length) { $('rbody').innerHTML = '<p style="margin-top:16px">ไม่มีบิลในช่วงนี้</p>'; return; }
+  const rows = (o, f) => Object.keys(o).sort((a, c) => f(o[c]) - f(o[a])).map(k => [k, o[k]]);
+  let h = '<div class="sg"><div><small>จำนวนบิล</small><b>' + bills.length + '</b></div><div><small>ยอดรวม</small><b>' + fmt(total) +
+    '</b></div><div><small>เงินสด</small><b>' + fmt(cash) + '</b></div><div><small>แสกนจ่าย</small><b>' + fmt(scan) + '</b></div></div>';
+  const sgHtml = h;
+  const ch = chartPay(cash, scan, total) + (Object.keys(days).length > 1 ? chartDays(days, from, to) : chartHours(bills)) + chartItems(items);
+  if (Object.keys(days).length > 1) {
+    h += '<div class="rh">แยกรายวัน</div><table class="tb">' + Object.keys(days).sort().reverse().map(k =>
+      '<tr><td>' + k + '</td><td>' + days[k].n + ' บิล</td><td>' + fmt(days[k].t) + '</td></tr>').join('') + '</table>';
+  }
+  h += '<div class="rh">สินค้าที่ขาย</div><table class="tb">' + rows(items, x => x.amt).map(r =>
+    '<tr><td>' + esc(r[0]) + '</td><td>' + rd(r[1].qty) + '</td><td>' + fmt(r[1].amt) + '</td></tr>').join('') + '</table>';
+  $('rbody').innerHTML = rmode === 'chart' ? sgHtml + ch : h;
+}
+let rseq = 0;
+async function loadReport(from, to) {
+  if (window.cloudError) { $('rinfo').textContent = 'เชื่อม Firebase ไม่ได้: ' + window.cloudError; $('rbody').textContent = ''; return; }
+  if (!window.cloud) { $('rinfo').textContent = 'กำลังเชื่อม Firebase... ลองใหม่อีกครั้งในอีกสักครู่'; $('rbody').textContent = ''; return; }
+  if (!window.cloud.user) { $('rov').classList.remove('open'); showLogin(); toast('ต้องล็อกอินก่อนถึงจะดูสรุปได้'); return; }
+  const my = ++rseq;
+  $('rinfo').textContent = 'กำลังโหลด...'; $('rbody').textContent = '';
+  try {
+    const bills = await Promise.race([window.cloud.range(from, to), new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 15000))]);
+    if (my === rseq) renderReport(bills, from, to);
+  } catch (e) {
+    if (my === rseq) $('rinfo').textContent = 'ดึงข้อมูลไม่ได้ (' + ((e && e.code) || (e && e.message) || e) + ') ต้องต่อเน็ตถึงจะดูสรุปได้';
+  }
+}
+function pickRange(k) {
+  $('rchips').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.r === k));
+  const r = rangeFor(k);
+  $('rdate').value = r[0] === r[1] ? r[0] : '';
+  loadReport(r[0], r[1]);
+}
+function setRMode(m) {
+  rmode = m;
+  $('rmode').textContent = m === 'chart' ? '📋 ดูแบบตาราง' : '📊 ดูแบบกราฟ';
+  if (lastRep) renderReport(lastRep[0], lastRep[1], lastRep[2]);
+}
+$('rmode').addEventListener('click', () => setRMode(rmode === 'chart' ? 'table' : 'chart'));
+$('sumBtn').addEventListener('click', () => { setRMode('table'); $('rov').classList.add('open'); pickRange('today'); });
+$('rchips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRange(b.dataset.r); });
+$('rdate').addEventListener('change', () => {
+  const v = $('rdate').value;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  $('rchips').querySelectorAll('button').forEach(b => b.classList.remove('on'));
+  loadReport(v, v);
+});
+$('rclose').addEventListener('click', () => $('rov').classList.remove('open'));
 
-      const app = initializeApp({
-        apiKey: "AIzaSyDzN3UMX74m9zoW56Cq3zv9a4VmE_x2GI0",
-        authDomain: "pos-denocha.firebaseapp.com",
-        projectId: "pos-denocha",
-        storageBucket: "pos-denocha.firebasestorage.app",
-        messagingSenderId: "342507501754",
-        appId: "1:342507501754:web:81bee6edf5d256db032a83"
-      });
-      const auth = getAuth(app);
-      const db = getFirestore(app);
+update();
+flush();
+</script>
+<script type="module">
+const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
+try {
+  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp, collection, query, where, getDocs }] =
+    await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
 
-      // The page above talks to Firebase only through window.cloud
-      window.cloud = {
-        user: null,
-        login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
-        async range(from, to) {
-          const snap = await getDocs(query(collection(db, 'orders'), where('day', '>=', from), where('day', '<=', to)));
-          return snap.docs.map(x => x.data());
-        },
-        write(o) {
-          const at = new Date(o.at);
-          const d = {
-            at: Timestamp.fromDate(at),
-            day: at.toLocaleDateString('sv-SE', { timeZone: 'Asia/Bangkok' }),
-            pay: o.pay,
-            total: o.total,
-            items: o.items.map(i => ({ name: i.name, price: i.price, qty: i.qty }))
-          };
-          if (o.pay === 'cash') { d.received = o.received; d.change = Math.round((o.received - o.total) * 100) / 100; }
-          return setDoc(doc(db, 'orders', o.id), d);   // same id again = same bill, never doubled
-        }
+  const app = initializeApp({
+    apiKey: "AIzaSyDzN3UMX74m9zoW56Cq3zv9a4VmE_x2GI0",
+    authDomain: "pos-denocha.firebaseapp.com",
+    projectId: "pos-denocha",
+    storageBucket: "pos-denocha.firebasestorage.app",
+    messagingSenderId: "342507501754",
+    appId: "1:342507501754:web:81bee6edf5d256db032a83"
+  });
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // The page above talks to Firebase only through window.cloud
+  window.cloud = {
+    user: null,
+    login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
+    async range(from, to) {
+      const snap = await getDocs(query(collection(db, 'orders'), where('day', '>=', from), where('day', '<=', to)));
+      return snap.docs.map(x => x.data());
+    },
+    write(o) {
+      const at = new Date(o.at);
+      const d = {
+        at: Timestamp.fromDate(at),
+        day: at.toLocaleDateString('sv-SE', {timeZone: 'Asia/Bangkok'}),
+        pay: o.pay,
+        total: o.total,
+        items: o.items.map(i => ({name: i.name, price: i.price, qty: i.qty}))
       };
-      onAuthStateChanged(auth, u => { window.cloud.user = u; window.dispatchEvent(new Event('cloud-auth')); },
-        err => { window.cloudError = String((err && err.code) || err); window.dispatchEvent(new Event('cloud-auth')); });
-    } catch (e) {
-      window.cloudError = String((e && e.message) || e);
-      window.dispatchEvent(new Event('cloud-auth'));
+      if (o.pay === 'cash') { d.received = o.received; d.change = Math.round((o.received - o.total) * 100) / 100; }
+      return setDoc(doc(db, 'orders', o.id), d);   // same id again = same bill, never doubled
     }
-  </script>
+  };
+  onAuthStateChanged(auth, u => { window.cloud.user = u; window.dispatchEvent(new Event('cloud-auth')); },
+    err => { window.cloudError = String((err && err.code) || err); window.dispatchEvent(new Event('cloud-auth')); });
+} catch (e) {
+  window.cloudError = String((e && e.message) || e);
+  window.dispatchEvent(new Event('cloud-auth'));
+}
+</script>
 </body>
-
 </html>
