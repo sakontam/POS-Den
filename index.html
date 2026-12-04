@@ -75,7 +75,7 @@ h3{font-size:14px;font-weight:600;color:var(--muted);margin:18px 2px 8px;display
 .trow{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;font-size:16px}
 .trow b{font-size:30px}
 label{display:block;font-size:14px;color:var(--muted);margin:10px 0 6px}
-#recv,#cprice,#qpi,#lemail,#lpw{width:100%;height:52px;font:inherit;font-size:24px;font-weight:600;padding:0 14px;border:1px solid var(--line);
+#recv,#erecv,#cprice,#qpi,#lemail,#lpw{width:100%;height:52px;font:inherit;font-size:24px;font-weight:600;padding:0 14px;border:1px solid var(--line);
   border-radius:12px;background:var(--bg);color:var(--text)}
 .quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .quick button{height:46px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-size:17px;font-weight:500}
@@ -142,12 +142,20 @@ header{flex-wrap:wrap}
 .hb>div{background:var(--bg);border-radius:6px;height:14px}
 .hb i{display:block;height:100%;background:#2f9be0;border-radius:6px}
 .hb b{font-weight:600;font-size:13px}
+.r2{grid-template-columns:repeat(2,1fr)}
+.r2 button{font-size:15px}
+.quick button.on{background:var(--btn);color:var(--btn-text);border-color:var(--btn)}
+.row .ep{width:96px;height:40px;text-align:center;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
+.bl{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px;font-size:16px}
+.bl span{min-width:0}
+.bl small{display:block;color:var(--muted);font-size:13px;font-weight:400;margin-top:2px}
+.bl i{font-style:normal;color:var(--muted);font-size:22px}
 #rdate{width:100%;height:48px;font:inherit;font-size:18px;padding:0 12px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text)}
 </style>
 </head>
 <body>
 <header>
-  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า </h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
+  <div style="display:flex;align-items:center;gap:10px"><h1>POS ร้านค้า</h1><button class="edit" id="sumBtn">สรุปยอด</button></div>
   <div class="today" id="today"></div>
 </header>
 <main id="menu"></main>
@@ -223,9 +231,22 @@ header{flex-wrap:wrap}
     <div class="ph"><h2>สรุปยอดขาย</h2><button class="ghost" id="rclose">ปิด</button></div>
     <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
     <input id="rdate" type="date">
-    <button class="ghost" id="rmode" style="width:100%;margin-top:12px">📊 ดูแบบกราฟ</button>
+    <div class="quick r2" id="rmodes"><button data-m="table" class="on">📋 ตาราง</button><button data-m="chart">📊 กราฟ</button><button data-m="cmp">📈 เปรียบเทียบ</button><button data-m="edit">✏️ แก้ไขบิล</button></div>
     <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
     <div id="rbody"></div>
+  </div>
+</div>
+<div class="ov" id="eov">
+  <div class="panel">
+    <div class="ph"><h2>แก้ไขบิล</h2><button class="ghost" id="eclose">ปิด</button></div>
+    <div id="einfo" style="color:var(--muted);font-size:14px"></div>
+    <div id="erows"></div>
+    <div class="trow"><span>ยอดรวม</span><b id="etot">฿0</b></div>
+    <div class="seg" id="eseg"><button data-ep="cash">เงินสด</button><button data-ep="scan">แสกนจ่าย</button></div>
+    <div id="ecashBox"><label for="erecv">รับเงินมา (บาท)</label><input id="erecv" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+    <div class="err" id="eerr" style="margin-top:12px"></div>
+    <button class="done" id="esave" style="margin-top:14px">บันทึกการแก้ไข</button>
+    <button class="ghost" id="edel" style="width:100%;margin-top:10px;color:var(--bad)">ลบบิลนี้</button>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -663,9 +684,10 @@ function chartItems(items) {
   const mx = r[0][1];
   return '<div class="rh">สินค้าขายดี (ตามยอดเงิน)</div>' + r.map(x => '<div class="hb"><span>' + esc(x[0]) + '</span><div><i style="width:' + Math.max(2, x[1] / mx * 100) + '%"></i></div><b>' + fmt(x[1]) + '</b></div>').join('');
 }
-let rmode = 'table', lastRep = null;
+let rmode = 'table', lastRep = null, curRange = null;
 function renderReport(bills, from, to) {
   lastRep = [bills, from, to];
+  if (rmode === 'cmp') return;
   let total = 0, cash = 0, scan = 0;
   const items = {}, days = {};
   bills.forEach(b => {
@@ -687,7 +709,7 @@ function renderReport(bills, from, to) {
   }
   h += '<div class="rh">สินค้าที่ขาย</div><table class="tb">' + rows(items, x => x.amt).map(r =>
     '<tr><td>' + esc(r[0]) + '</td><td>' + rd(r[1].qty) + '</td><td>' + fmt(r[1].amt) + '</td></tr>').join('') + '</table>';
-  $('rbody').innerHTML = rmode === 'chart' ? sgHtml + ch : h;
+  $('rbody').innerHTML = rmode === 'edit' ? billList(bills) : rmode === 'chart' ? sgHtml + ch : h;
 }
 let rseq = 0;
 async function loadReport(from, to) {
@@ -695,6 +717,7 @@ async function loadReport(from, to) {
   if (!window.cloud) { $('rinfo').textContent = 'กำลังเชื่อม Firebase... ลองใหม่อีกครั้งในอีกสักครู่'; $('rbody').textContent = ''; return; }
   if (!window.cloud.user) { $('rov').classList.remove('open'); showLogin(); toast('ต้องล็อกอินก่อนถึงจะดูสรุปได้'); return; }
   const my = ++rseq;
+  curRange = [from, to];
   $('rinfo').textContent = 'กำลังโหลด...'; $('rbody').textContent = '';
   try {
     const bills = await Promise.race([window.cloud.range(from, to), new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 15000))]);
@@ -709,13 +732,158 @@ function pickRange(k) {
   $('rdate').value = r[0] === r[1] ? r[0] : '';
   loadReport(r[0], r[1]);
 }
-function setRMode(m) {
-  rmode = m;
-  $('rmode').textContent = m === 'chart' ? '📋 ดูแบบตาราง' : '📊 ดูแบบกราฟ';
-  if (lastRep) renderReport(lastRep[0], lastRep[1], lastRep[2]);
+/* ---- compare charts: day / week / month ---- */
+const THM = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+const dm = d => (+d.slice(8, 10)) + '/' + (+d.slice(5, 7));
+function weekStart(day) { const dow = new Date(Date.parse(day + 'T12:00:00+07:00')).getUTCDay(); return addDays(day, -((dow + 6) % 7)); }   // Monday of that week
+function cmpBuckets(kind) {
+  const t = bkk(new Date()), keys = [];
+  if (kind === 'day') { for (let i = 13; i >= 0; i--) keys.push(addDays(t, -i)); }
+  else if (kind === 'week') { const w = weekStart(t); for (let i = 7; i >= 0; i--) keys.push(addDays(w, -7 * i)); }
+  else { let y = +t.slice(0, 4), m = +t.slice(5, 7); for (let i = 0; i < 6; i++) { keys.unshift(y + '-' + String(m).padStart(2, '0')); m--; if (!m) { m = 12; y--; } } }
+  return keys;
 }
-$('rmode').addEventListener('click', () => setRMode(rmode === 'chart' ? 'table' : 'chart'));
-$('sumBtn').addEventListener('click', () => { setRMode('table'); $('rov').classList.add('open'); pickRange('today'); });
+function cmpChips(kind) {
+  return '<div class="quick">' + [['day', 'รายวัน'], ['week', 'รายสัปดาห์'], ['month', 'รายเดือน']].map(x =>
+    '<button data-ck="' + x[0] + '"' + (x[0] === kind ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>';
+}
+function renderCompare(bills, kind) {
+  const keys = cmpBuckets(kind), agg = {}, yr = bkk(new Date()).slice(0, 4);
+  keys.forEach(k => { agg[k] = {t: 0, n: 0}; });
+  bills.forEach(b => { const a = agg[kind === 'month' ? String(b.day).slice(0, 7) : kind === 'week' ? weekStart(b.day) : b.day]; if (a) { a.t += b.total; a.n++; } });
+  const lab = k => kind === 'month' ? THM[+k.slice(5) - 1] + (k.slice(0, 4) !== yr ? ' ' + String(+k.slice(0, 4) + 543).slice(2) : '') : dm(k);
+  const cur = agg[keys[keys.length - 1]], prev = agg[keys[keys.length - 2]];
+  const pc = prev.t > 0 ? Math.round((cur.t - prev.t) / prev.t * 100) : null;
+  const unit = {day: 'วัน', week: 'สัปดาห์', month: 'เดือน'}[kind];
+  const now = kind === 'day' ? 'วันนี้' : unit + 'นี้', bef = kind === 'day' ? 'เมื่อวาน' : unit + 'ก่อน';
+  const span = {day: '14 วันล่าสุด', week: '8 สัปดาห์ล่าสุด (นับจันทร์-อาทิตย์)', month: '6 เดือนล่าสุด'}[kind];
+  $('rinfo').textContent = 'เปรียบเทียบ ' + span + ' · ช่วงล่าสุดนับถึงตอนนี้ ยังไม่ครบ';
+  $('rbody').innerHTML = cmpChips(kind) +
+    '<div class="sg"><div><small>ยอด' + now + '</small><b>' + fmt(cur.t) + '</b></div><div><small>ยอด' + bef + '</small><b>' + fmt(prev.t) + '</b></div>' +
+    '<div><small>เปลี่ยนแปลง</small><b' + (pc === null ? '' : ' style="color:var(' + (pc >= 0 ? '--ok' : '--bad') + ')"') + '>' + (pc === null ? '—' : (pc >= 0 ? '▲ ' : '▼ ') + Math.abs(pc) + '%') + '</b></div>' +
+    '<div><small>บิล (นี้ / ก่อน)</small><b>' + cur.n + ' / ' + prev.n + '</b></div></div>' +
+    '<div class="rh">ยอดขาย (บาท)</div>' + cols(keys.map(k => [lab(k), rd(agg[k].t)])) +
+    '<div class="rh">จำนวนบิล</div>' + cols(keys.map(k => [lab(k), agg[k].n]));
+}
+let cmpKind = 'day';
+async function loadCompare(kind) {
+  cmpKind = kind;
+  const chips = cmpChips(kind);
+  if (window.cloudError) { $('rinfo').textContent = 'เชื่อม Firebase ไม่ได้: ' + window.cloudError; $('rbody').innerHTML = chips; return; }
+  if (!window.cloud) { $('rinfo').textContent = 'กำลังเชื่อม Firebase... ลองใหม่อีกครั้งในอีกสักครู่'; $('rbody').innerHTML = chips; return; }
+  if (!window.cloud.user) { $('rov').classList.remove('open'); showLogin(); toast('ต้องล็อกอินก่อนถึงจะดูสรุปได้'); return; }
+  const my = ++rseq, keys = cmpBuckets(kind), t = bkk(new Date());
+  $('rinfo').textContent = 'กำลังโหลด...'; $('rbody').innerHTML = chips;
+  try {
+    const bills = await Promise.race([window.cloud.range(kind === 'month' ? keys[0] + '-01' : keys[0], t), new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 15000))]);
+    if (my === rseq && rmode === 'cmp') renderCompare(bills, kind);
+  } catch (e) {
+    if (my === rseq) $('rinfo').textContent = 'ดึงข้อมูลไม่ได้ (' + ((e && e.code) || (e && e.message) || e) + ') ต้องต่อเน็ตถึงจะดูสรุปได้';
+  }
+}
+
+/* ---- edit saved bills ---- */
+const tOf = b => { try { const d = b.at && b.at.toDate ? b.at.toDate() : new Date(b.at); return d.toLocaleString('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}); } catch (e) { return ''; } };
+const atMs = b => { try { return b.at && b.at.toMillis ? b.at.toMillis() : Date.parse(b.at) || 0; } catch (e) { return 0; } };
+function billList(bills) {
+  const s = bills.slice().sort((a, b) => atMs(b) - atMs(a));
+  return '<div class="rh">แตะบิลเพื่อแก้ไข (' + s.length + ' บิล)</div>' + s.map(b =>
+    '<button class="bl" data-bid="' + esc(b.id) + '"><span><b>' + fmt(b.total) + '</b> · ' + (b.pay === 'cash' ? 'เงินสด' : 'แสกนจ่าย') +
+    '<small>' + esc(tOf(b)) + ' · ' + esc((b.items || []).map(i => i.name + ' ×' + rd(i.qty)).join(', ')) + '</small></span><i>›</i></button>').join('');
+}
+let ed = null, edelT = null;
+function setEPay(m) {
+  ed.pay = m;
+  $('eseg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.ep === m));
+  $('ecashBox').style.display = m === 'cash' ? 'block' : 'none';
+}
+function drawEdit() {
+  $('einfo').textContent = tOf(ed) + ' · แก้จำนวนหรือราคาได้ ใส่จำนวน 0 เพื่อเอารายการออก';
+  $('erows').innerHTML = ed.items.map((i, ix) =>
+    '<div class="row"><div class="nm">' + esc(i.name) + '<span>ราคาต่อหน่วย (บาท)</span></div><div><input class="ep" data-epr="' + ix + '" inputmode="decimal" value="' + i.price + '"></div>' +
+    '<div class="qty"><button data-edec="' + ix + '" aria-label="ลด">\u2212</button><input data-eq="' + ix + '" inputmode="decimal" value="' + i.qty + '">' +
+    '<button data-einc="' + ix + '" aria-label="เพิ่ม">+</button><span class="lt">' + fmt(i.price * i.qty) + '</span></div></div>').join('');
+  $('etot').textContent = fmt(ed.items.reduce((s, i) => s + i.price * i.qty, 0));
+}
+function openEdit(id) {
+  const b = (lastRep ? lastRep[0] : []).find(x => x.id === id);
+  if (!b) return;
+  ed = {id: id, at: b.at, day: b.day, pay: 'cash', items: (b.items || []).map(i => ({name: i.name, price: Number(i.price) || 0, qty: Number(i.qty) || 0}))};
+  $('erecv').value = b.pay === 'cash' && isFinite(b.received) ? b.received : '';
+  showErr('eerr', '', 'erecv');
+  clearTimeout(edelT); edelT = null; $('edel').textContent = 'ลบบิลนี้';
+  setEPay(b.pay === 'cash' ? 'cash' : 'scan'); drawEdit();
+  $('eov').classList.add('open');
+}
+function eqty(ix, d) { ed.items[ix].qty = Math.min(MAXQ, Math.max(0, rd(ed.items[ix].qty + d))); drawEdit(); }
+$('erows').addEventListener('click', e => {
+  const i = e.target.closest('[data-einc]'), d = e.target.closest('[data-edec]');
+  if (i) eqty(+i.dataset.einc, 1); else if (d) eqty(+d.dataset.edec, -1);
+});
+$('erows').addEventListener('change', e => {
+  const q = e.target.dataset.eq, p = e.target.dataset.epr;
+  if (q === undefined && p === undefined) return;
+  const raw = e.target.value, v = num(raw);
+  if (String(raw).trim() === '' || !isFinite(v) || v < 0 || v > (q !== undefined ? MAXQ : MAXP)) { drawEdit(); showErr('eerr', 'ใส่ตัวเลขให้ถูกต้อง (จำนวน 0-' + th(MAXQ) + ' ราคา 0-' + th(MAXP) + ')'); return; }
+  showErr('eerr', '');
+  ed.items[+(q !== undefined ? q : p)][q !== undefined ? 'qty' : 'price'] = rd(v); drawEdit();
+});
+$('eseg').addEventListener('click', e => { const b = e.target.closest('[data-ep]'); if (b) { setEPay(b.dataset.ep); showErr('eerr', '', 'erecv'); } });
+$('eclose').addEventListener('click', () => { $('eov').classList.remove('open'); ed = null; });
+$('eov').addEventListener('click', e => { if (e.target === $('eov')) { $('eov').classList.remove('open'); ed = null; } });
+async function commitEdit(fn, okMsg) {
+  if (!window.cloud || !window.cloud.user) { showErr('eerr', 'ยังไม่ได้ล็อกอิน หรือยังเชื่อมต่อระบบไม่ได้'); return; }
+  $('esave').disabled = $('edel').disabled = true;
+  try {
+    await Promise.race([fn(), new Promise((_, no) => setTimeout(() => no({code: 'timeout'}), 15000))]);
+    $('eov').classList.remove('open'); ed = null;
+    toast(okMsg, 2500, 'ok');
+    if (curRange) loadReport(curRange[0], curRange[1]);
+    refreshToday();
+  } catch (e) {
+    showErr('eerr', e && e.code === 'permission-denied' ? 'ไม่มีสิทธิ์แก้ไข/ลบข้อมูล (ต้องตั้ง Firestore rules ให้อนุญาต)' : 'ทำรายการไม่สำเร็จ (' + ((e && e.code) || (e && e.message) || e) + ') ต้องต่อเน็ตถึงจะแก้ไขได้');
+  }
+  $('esave').disabled = $('edel').disabled = false;
+}
+$('esave').addEventListener('click', async () => {
+  if (!ed) return;
+  const lines = ed.items.filter(i => i.qty > 0);
+  if (!lines.length) { showErr('eerr', 'ไม่เหลือรายการในบิล ถ้าไม่ต้องการบิลนี้ให้กด "ลบบิลนี้"'); return; }
+  if (lines.some(i => !(i.price > 0))) { showErr('eerr', 'มีรายการที่ราคาเป็น 0 ใส่ราคาก่อนบันทึก'); return; }
+  const t = rd(lines.reduce((s, i) => s + i.price * i.qty, 0));
+  const d = {at: ed.at, day: ed.day, pay: ed.pay, total: t, items: lines.map(i => ({name: i.name, price: i.price, qty: i.qty}))};
+  if (ed.pay === 'cash') {
+    const raw = $('erecv').value, r = num(raw);
+    if (String(raw).trim() === '' || !isFinite(r) || r < 0) { showErr('eerr', 'ใส่เงินที่รับมาให้ถูกต้อง', 'erecv'); return; }
+    if (rd(r) < t) { showErr('eerr', 'เงินที่รับมายังไม่พอ ขาดอีก ' + fmt(t - r), 'erecv'); return; }
+    d.received = r; d.change = rd(r - t);
+  }
+  showErr('eerr', '', 'erecv');
+  await commitEdit(() => window.cloud.replace(ed.id, d), 'แก้ไขบิลแล้ว ✓');
+});
+$('edel').addEventListener('click', async () => {
+  if (!ed) return;
+  if (!edelT) { $('edel').textContent = 'กดอีกครั้งเพื่อยืนยันลบบิลนี้'; edelT = setTimeout(() => { $('edel').textContent = 'ลบบิลนี้'; edelT = null; }, 3000); return; }
+  clearTimeout(edelT); edelT = null; $('edel').textContent = 'ลบบิลนี้';
+  await commitEdit(() => window.cloud.remove(ed.id), 'ลบบิลแล้ว');
+});
+
+/* ---- report view modes: table / chart / compare / edit ---- */
+function setRMode(m, quiet) {
+  rmode = m;
+  $('rmodes').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  $('rchips').style.display = $('rdate').style.display = m === 'cmp' ? 'none' : '';
+  if (quiet) return;
+  if (m === 'cmp') loadCompare(cmpKind);
+  else if (lastRep && curRange) renderReport(lastRep[0], lastRep[1], lastRep[2]);
+  else if (curRange) loadReport(curRange[0], curRange[1]);
+}
+$('rmodes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setRMode(b.dataset.m); });
+$('rbody').addEventListener('click', e => {
+  const k = e.target.closest('[data-ck]'), bl = e.target.closest('[data-bid]');
+  if (k) loadCompare(k.dataset.ck); else if (bl) openEdit(bl.dataset.bid);
+});
+$('sumBtn').addEventListener('click', () => { setRMode('table', true); $('rov').classList.add('open'); pickRange('today'); });
 $('rchips').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRange(b.dataset.r); });
 $('rdate').addEventListener('change', () => {
   const v = $('rdate').value;
@@ -731,7 +899,7 @@ flush();
 <script type="module">
 const V = 'https://www.gstatic.com/firebasejs/13.4.0/';
 try {
-  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, Timestamp, collection, query, where, getDocs }] =
+  const [{ initializeApp }, { getAuth, onAuthStateChanged, signInWithEmailAndPassword }, { getFirestore, doc, setDoc, deleteDoc, Timestamp, collection, query, where, getDocs }] =
     await Promise.all([import(V + 'firebase-app.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
 
   const app = initializeApp({
@@ -751,7 +919,7 @@ try {
     login: (email, pw) => signInWithEmailAndPassword(auth, email, pw),
     async range(from, to) {
       const snap = await getDocs(query(collection(db, 'orders'), where('day', '>=', from), where('day', '<=', to)));
-      return snap.docs.map(x => x.data());
+      return snap.docs.map(x => Object.assign({id: x.id}, x.data()));
     },
     write(o) {
       const at = new Date(o.at);
@@ -764,7 +932,9 @@ try {
       };
       if (o.pay === 'cash') { d.received = o.received; d.change = Math.round((o.received - o.total) * 100) / 100; }
       return setDoc(doc(db, 'orders', o.id), d);   // same id again = same bill, never doubled
-    }
+    },
+    replace: (id, d) => setDoc(doc(db, 'orders', id), d),   // edit a saved bill (whole document)
+    remove: id => deleteDoc(doc(db, 'orders', id))
   };
   onAuthStateChanged(auth, u => { window.cloud.user = u; window.dispatchEvent(new Event('cloud-auth')); },
     err => { window.cloudError = String((err && err.code) || err); window.dispatchEvent(new Event('cloud-auth')); });
