@@ -167,6 +167,33 @@ body:has(#rov.open) #menu,body:has(#rov.open) .bar,body:has(#rov.open) #today{di
 .page-nav button{flex:none;width:auto;text-align:left;padding:0 14px}
 .nav-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .page-nav .nav-close{width:44px;min-height:44px;text-align:center;padding:0}
+/* Sales summary layout */
+body:has(#rov.open){max-width:1000px;padding-bottom:32px}
+#rov .panel{max-width:none;padding:clamp(16px,3vw,28px);border:1px solid var(--line);box-shadow:0 8px 28px rgba(0,0,0,.06)}
+#rov .ph{display:block;margin-bottom:20px}
+#rov .ph h2{font-size:26px;line-height:1.3}
+#rov .ph::after{content:"ดูยอดขายและรายละเอียดตามมุมมองที่เลือก";display:block;color:var(--muted);font-size:14px;margin-top:4px}
+#rchips::before,#rmodes::before{grid-column:1 / -1;color:var(--muted);font-size:14px;font-weight:600}
+#rchips::before{content:"ช่วงเวลา"}
+#rmodes::before{content:"มุมมอง"}
+#rov .quick{gap:8px}
+#rov .quick button{min-height:44px;border-radius:10px}
+#rov #rdate{width:min(100%,360px);display:block}
+#rov #rinfo{padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);line-height:1.6}
+#rov .sg{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+#rov .sg div{border:1px solid var(--line);border-radius:14px;padding:16px}
+#rov .sg small{font-size:14px;margin-bottom:6px}
+#rov .sg b{font-size:24px;line-height:1.3;overflow-wrap:anywhere}
+#rov .rh{font-size:16px;color:var(--text);margin:24px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#rov .tb{font-size:15px}
+#rov .tb td{padding:12px 8px}
+#rov .tb td:last-child{font-weight:600}
+#rov #rbody>p{padding:24px;text-align:center;background:var(--bg);border:1px dashed var(--line);border-radius:12px;color:var(--muted)}
+@media(max-width:700px){#rov .sg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){#rov .r4{grid-template-columns:repeat(2,minmax(0,1fr))}#rov .sg b{font-size:20px}}
+#rov:has(#rmodes [data-m="table"].on,#rmodes [data-m="chart"].on) .sg div:nth-child(2){border-left:4px solid var(--ok)}
+#rov:has(#rmodes [data-m="cmp"].on) label[for="rdate"]{display:none}
+#rov #rdate{margin-top:4px}
 </style>
 </head>
 <body>
@@ -247,6 +274,7 @@ body:has(#rov.open) #menu,body:has(#rov.open) .bar,body:has(#rov.open) #today{di
   <div class="panel">
     <div class="ph"><h2>สรุปยอดขาย</h2></div>
     <div class="quick r4" id="rchips"><button data-r="today">วันนี้</button><button data-r="yest">เมื่อวาน</button><button data-r="7">7 วัน</button><button data-r="month">เดือนนี้</button></div>
+    <label for="rdate">หรือเลือกวันที่</label>
     <input id="rdate" type="date">
     <div class="quick r2" id="rmodes"><button data-m="table" class="on">📋 ตาราง</button><button data-m="chart">📊 กราฟ</button><button data-m="cmp">📈 เปรียบเทียบ</button><button data-m="edit">✏️ แก้ไขบิล</button></div>
     <div id="rinfo" style="margin:12px 0 0;color:var(--muted);font-size:14px"></div>
