@@ -194,6 +194,7 @@ body:has(#rov.open){max-width:1000px;padding-bottom:32px}
 #rov:has(#rmodes [data-m="table"].on,#rmodes [data-m="chart"].on) .sg div:nth-child(2){border-left:4px solid var(--ok)}
 #rov:has(#rmodes [data-m="cmp"].on) label[for="rdate"]{display:none}
 #rov #rdate{margin-top:4px}
+#rov .chart-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px;margin-top:18px} #rov .chart-layout>section{min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg)} #rov .chart-layout>section:empty{display:none} #rov .chart-pay{grid-column:1/-1} #rov .chart-layout .rh{margin:0 0 12px;padding-bottom:8px} #rov .chart-layout .cols{height:180px;gap:7px;padding-top:22px} #rov .chart-layout .col{flex:1 0 30px} #rov .chart-items .hb{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;margin:10px 0} #rov .chart-items .hb>div{grid-column:1/-1;grid-row:2;height:6px} @media(max-width:700px){#rov .chart-layout{grid-template-columns:minmax(0,1fr)} #rov .chart-pay{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -748,7 +749,7 @@ function renderReport(bills, from, to) {
   let h = '<div class="sg"><div><small>จำนวนบิล</small><b>' + bills.length + '</b></div><div><small>ยอดรวม</small><b>' + fmt(total) +
     '</b></div><div><small>เงินสด</small><b>' + fmt(cash) + '</b></div><div><small>แสกนจ่าย</small><b>' + fmt(scan) + '</b></div></div>';
   const sgHtml = h;
-  const ch = chartPay(cash, scan, total) + (Object.keys(days).length > 1 ? chartDays(days, from, to) : chartHours(bills)) + chartItems(items);
+  const ch = '<div class="chart-layout"><section class="chart-main">' + (Object.keys(days).length > 1 ? chartDays(days, from, to) : chartHours(bills)) + '</section><section class="chart-items">' + chartItems(items) + '</section><section class="chart-pay">' + chartPay(cash, scan, total) + '</section></div>';
   if (Object.keys(days).length > 1) {
     h += '<div class="rh">แยกรายวัน</div><table class="tb">' + Object.keys(days).sort().reverse().map(k =>
       '<tr><td>' + k + '</td><td>' + days[k].n + ' บิล</td><td>' + fmt(days[k].t) + '</td></tr>').join('') + '</table>';
